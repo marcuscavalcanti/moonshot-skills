@@ -4,6 +4,7 @@ import math
 from collections import Counter, defaultdict
 from statistics import mean, median
 
+from reach import review_orders
 from common import check, count, number, share, stamp, subtotal, tag
 
 
@@ -24,7 +25,20 @@ def reviews(rows):
     cluster = defaultdict(list)
     for r in rows:
         check(
-            set(r) == {"base", "case", "rep", "truth", "first", "second"},
+            {"base", "case", "rep", "truth", "first", "second"}
+            <= set(r)
+            <= {
+                "base",
+                "case",
+                "rep",
+                "truth",
+                "first",
+                "second",
+                "first_seconds",
+                "second_seconds",
+                "first_tokens",
+                "second_tokens",
+            },
             "Review columns differ from contract",
         )
         key = (tag(r["base"]), tag(r["case"]), count(r["rep"]))
@@ -95,6 +109,7 @@ def reviews(rows):
         any_alarm=share(stats["alarms"], stats["controls"]),
         extra_alarms=share(stats["added_alarms"], stats["controls"]),
         grouped=out,
+        order=review_orders(rows),
     )
 
 
@@ -165,6 +180,28 @@ def count_summary(rs):
     progress = [r for r in rs if r["stalls"] is not None and r.get("progress_ref")]
     return dict(
         n=len(rs),
+        open_issues={
+            str(k): dict(
+                cases=len(v),
+                delivered=sum(r["state"] == "delivered" for r in v),
+                elapsed_min=subtotal([r["elapsed_min"] for r in v]),
+            )
+            for k in (0, 1, 2, "3+", "unknown")
+            if (
+                v := [
+                    r
+                    for r in rs
+                    if (
+                        "unknown"
+                        if r["open_issues"] is None
+                        else "3+"
+                        if r["open_issues"] >= 3
+                        else r["open_issues"]
+                    )
+                    == k
+                ]
+            )
+        },
         delivered=total,
         states=dict(Counter(r["state"] for r in rs)),
         qualified=len(verified),
@@ -387,6 +424,21 @@ def compare(a, b, policy):
     if result["quality_margin_pp"] is not None:
         check(number(result["quality_margin_pp"]) <= 100, "Invalid predeclared margin")
     result["small_sample"] = result["bases"] < 10
+    result["quality_delta_pp"] = (
+        (100 * (result["alternative_only"] - result["reference_only"]) / len(complete))
+        if complete
+        else None
+    )
+    result["outside_margin"] = None
+    if (
+        result["quality_margin_pp"] is not None
+        and unchanged
+        and len(complete) == len(matched)
+        and not result["excluded"]
+    ):
+        result["outside_margin"] = result["quality_delta_pp"] < -number(
+            result["quality_margin_pp"]
+        )
     # A cash ledger is independent of quality qualification. Include adverse outcomes.
     sufficient = (
         comparable

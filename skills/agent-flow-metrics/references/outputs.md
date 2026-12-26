@@ -13,6 +13,12 @@ Each run creates a **new** directory. Keep real reports private. Never commit ra
 
 `null` means no defensible measurement. Fractions provide k, n and ratio, null when n is zero. A subtotal reports known_sum, observed and total. Inspect `data.scopes`, `data.flows`, `data.comparisons`, `data.grouped` or `data.segments` for the relevant level. Display the denominator and any excluded cases in the response.
 
+## Reading the evidence
+
+For events, start with `data.priority` and the reconciliation controls. Inspect `scopes.*.timeline.cohorts` for delivered, open and other outcomes. Use `eligible_after_window`, `too_recent` and `verified_after_window` together. Scores apply only to assessed labels. Check `unscored_labels` before relying on accuracy. Human minutes apply only to timed decisions.
+
+For a study, `data.insights.experiments` reports variant pairs, distinct bases, unmatched rows and coverage per measure. Read the independent result on its own subset. Known sums are subtotals. For trends, a missing rate difference means at least one period could not support it. Compare only runs with compatible cohorts, clocks and measurement contracts.
+
 ## Project review
 
 Use one directory per study, for example `.agent-flow/2026-01-31-review-policy/`. Keep it outside the checkout until authorized. Link the decision note and action ID from the existing issue or design record through your normal review process. Prefer a reference to controlled evidence over raw logs.

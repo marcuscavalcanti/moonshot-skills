@@ -2,12 +2,24 @@
 
 from collections import Counter, defaultdict
 from datetime import timedelta
+import timeline
 from statistics import median
 
-from common import check, count, duration_union, number, share, stamp, subtotal, tag
+from common import (
+    check,
+    count,
+    duration_union,
+    number,
+    share,
+    stamp,
+    subtotal,
+    tag,
+    label,
+)
 
 TYPES = {
     "opened",
+    "wait",
     "approved",
     "published",
     "discarded",
@@ -55,6 +67,11 @@ ALLOWED = {
     "task_class",
     "seconds",
     "edited",
+    "actor",
+    "human_min",
+    "origin",
+    "blockers",
+    "reason",
 }
 
 
@@ -145,9 +162,10 @@ def inspect_item(seq, cut, window):
         first["type"] == "opened" and sum(e["type"] == "opened" for e in seq) == 1,
         "One original opening per item required",
     )
+    timeline.annotation(first)
     scope = first["scope"]
     check(scope in ("product", "factory"), "Unknown scope")
-    category = tag(first.get("task_class", "unknown"))
+    category = label(first.get("task_class", "unknown"))
     state = "open"
     approval_at = None
     delivery = None
@@ -157,6 +175,9 @@ def inspect_item(seq, cut, window):
     last_review = False
     discrepancy = False
     reopens = 0
+    cycle_start = first["_at"]
+    inactive = []
+    closed = None
     actions = []
     attempts = []
     returns = []
@@ -166,6 +187,26 @@ def inspect_item(seq, cut, window):
         check(e.get("scope", scope) == scope, "Cross-scope event")
         if t:
             check(t >= first["_at"], "Event predates request")
+        timeline.annotation(e)
+        if typ in ("attempt", "wait") and e["_start"]:
+            check(e["_start"] >= cycle_start, "Interval crosses a reopening")
+        if typ in ("held", "abstained", "discarded", "published"):
+            closed = t
+        if typ == "wait":
+            check(
+                e["_start"] >= first["_at"]
+                and state
+                not in (
+                    "reverted",
+                    "discarded",
+                    "published",
+                    "failed_check",
+                    "held",
+                    "abstained",
+                ),
+                "Wait outside active request",
+            )
+            continue
         if typ == "attempt":
             check(
                 e["status"] in ("ok", "failed", "cancelled"), "Unknown attempt status"
@@ -201,13 +242,13 @@ def inspect_item(seq, cut, window):
                 "parent",
             ):
                 if k in e:
-                    tag(e[k])
+                    (tag if k in {"before", "after", "parent"} else label)(e[k])
             if "new_evidence" in e:
                 check(type(e["new_evidence"]) is bool, "Invalid evidence flag")
             for k in ("cycle", "attempt"):
                 if k in e:
                     check(count(e[k]) > 0, "Index must be positive")
-            e["task_class"] = tag(e.get("task_class", category))
+            e["task_class"] = label(e.get("task_class", category))
             if "cycle" in e:
                 e["cycle"] = count(e["cycle"])
             attempts.append(e)
@@ -226,6 +267,9 @@ def inspect_item(seq, cut, window):
                 "Unexpected reopening",
             )
             state = "open"
+            inactive.append((closed, t))
+            cycle_start = t
+            closed = None
             reopens += 1
             accepted = verified = False
             delivery = None
@@ -350,6 +394,13 @@ def inspect_item(seq, cut, window):
         scope=scope,
         state=state,
         attempts=leaf,
+        intervals=attempts,
+        clock_end=closed or cut,
+        inactive=inactive,
+        eligible=state == "published" and cut - delivery >= timedelta(hours=window),
+        labeled=bool(result),
+        observations=[r for r in seq if r["type"] not in ("wait", "attempt")],
+        waits=[r for r in seq if r["type"] == "wait"],
         inclusive=len(attempts) - len(leaf),
         gaps=gaps,
         opened=first["_at"],
@@ -409,13 +460,24 @@ def scope_summary(items, selection, complete):
     decisions = [x for i in items for x in i["actions"]]
     n = len(items)
     timing = work(rows)
+    timing["active_s"] = duration_union(
+        [
+            (r["_start"], r["_at"])
+            for i in items
+            for r in i["intervals"]
+            if r["_start"] and r["_at"]
+        ]
+    )
     blocked = [r for r in rows if r["status"] == "failed"]
     return dict(
         items=n,
+        timeline=timeline.summarize(items),
         states=dict(states),
         completion=share(len(published), n)
         if selection == "all-starts" and complete
         else None,
+        eligible_after_window=sum(i["eligible"] for i in published),
+        too_recent=sum(not i["eligible"] for i in published),
         verified_after_window=sum(i["verified"] for i in published),
         review_items=sum(i["reviews"] for i in items),
         returned_items=sum(bool(i["returns"]) for i in items),
@@ -440,6 +502,8 @@ def scope_summary(items, selection, complete):
             for i in items
         ),
         recoveries=sum(e.get("kind") == "recovery" for e in rows),
+        labeled_items=sum(i["labeled"] for i in items),
+        unscored_labels=sum(i["labeled"] for i in items) - len(decisions),
         decision_accuracy=share(sum(decisions), len(decisions)),
         approved_then_published=len(post_approval),
         median_after_approval_s=median(post_approval) if post_approval else None,
@@ -447,7 +511,7 @@ def scope_summary(items, selection, complete):
     )
 
 
-def measure(events, cut, selection="unknown", expected=None, window=168):
+def measure(events, cut, selection="unknown", expected=None, window=168, starts=None):
     check(selection in ("all-starts", "published-only", "unknown"), "Unknown selection")
     check(0 < window <= 87840, "Follow-up window out of range")
     seen = set()
@@ -482,8 +546,14 @@ def measure(events, cut, selection="unknown", expected=None, window=168):
         check(expected >= recorded, "More exclusive attempts than declared")
     missing = expected - recorded if expected is not None else None
     gaps = sum(i["gaps"] for i in items)
-    complete = missing == 0 and not gaps
-    return dict(
+    if starts is not None:
+        check(count(starts) >= len(items), "More items than declared starts")
+    omitted = count(starts) - len(items) if starts is not None else None
+    complete = missing == 0 and not gaps and omitted == 0
+    result = dict(
+        expected_starts=starts,
+        missing_starts=omitted,
+        observed_starts=len(items),
         selection=selection,
         cut=cut.isoformat(),
         window_h=window,
@@ -499,3 +569,28 @@ def measure(events, cut, selection="unknown", expected=None, window=168):
             if any(i["scope"] == s for i in items)
         },
     )
+    for v in result["scopes"].values():
+        n = v["verified_after_window"]
+        all_checked = n == v["timeline"]["deliveries"] and not any(
+            v["states"].get(k) for k in ("open", "approved")
+        )
+        effort = v["attempts"]
+        per = {}
+        for k in ("tokens", "time_s"):
+            sub = effort[k]
+            per[k] = (
+                sub["known_sum"] / n
+                if (
+                    n
+                    and all_checked
+                    and complete
+                    and starts is not None
+                    and selection == "all-starts"
+                    and sub["observed"] == sub["total"]
+                    and sub["total"]
+                )
+                else None
+            )
+        v["work_per_verified"] = per
+    result["priority"] = timeline.priority(result)
+    return result

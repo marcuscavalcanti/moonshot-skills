@@ -113,7 +113,9 @@ def build(mode, d, lang, product, when):
         )
 
     generic()
-    if mode in ("repo", "inventory"):
+    if mode in ("sessions", "trends", "study", "graph"):
+        pass
+    elif mode in ("repo", "inventory"):
         c = d["signals"]
         head(
             t(
@@ -750,8 +752,8 @@ def build(mode, d, lang, product, when):
                 + " · "
                 + (ratio(tokens["observed"], q["attempts"]) or miss),
                 t(
-                    "Work time and active time from observed intervals",
-                    "Tempo somado e tempo ativo nos intervalos conhecidos",
+                    "Exclusive work summed and wall time covered across requests",
+                    "Trabalho somado e tempo ativo sem duplicar pedidos em paralelo",
                 )
                 + " · "
                 + (minutes(q["time_s"]["known_sum"]) or miss)
@@ -807,7 +809,9 @@ def build(mode, d, lang, product, when):
                 "A tabela exibe até 15 linhas. Veja todos os grupos em metrics.json.",
             )
         )
-    return dict(b, cards=cards, details=details, limits=limits)
+    from decisions import enhance
+
+    return enhance(mode, d, dict(b, cards=cards, details=details, limits=limits))
 
 
 def localize(original, copy, lang):

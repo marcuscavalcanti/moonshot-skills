@@ -2,6 +2,8 @@
 
 UTF-8, up to 32 MiB per source. All examples are synthetic. Open files locally and keep records free of prompts, personal details and credentials. Use opaque identifiers of up to 120 ASCII characters, starting with a letter or digit. Following characters may also include `._+/:-` (use ASCII hyphen). Use a dot for decimal data and ISO timestamps with an explicit UTC offset. Empty optional CSV cells and absent optional JSON keys mean unknown. Preserve zero when it was observed.
 
+For timelines, sessions, paired trials, periods and graphs, see [additional inputs](additional-inputs.md). The [first study](first-study.md) explains which evidence to collect first.
+
 ## repo / inventory
 
 Pass the root of a trusted local Git checkout or a UTF-8 inventory with one repository-relative path per line. Git mode resolves HEAD once, then lists tracked names at that commit. It does not read working tree changes or execute hooks. For untrusted repositories use a supplied list of names. Common dependency and generated folders are excluded. Category patterns match path suffixes, case-insensitively. Pass `--policy` to extend matching, for example `{"telemetry":["internal/runs/*.jsonl"]}`. Valid keys are `instructions`, `routines`, `evaluations`, `tests`, `integration`, `review` and `telemetry`. A match suggests a question to ask.
@@ -32,7 +34,7 @@ A financial comparison requires complete matching, all costs paid with distinct 
 
 ## events
 
-[Example](../examples/events.jsonl). One object per line. Pass `--at`, the independent exclusive attempt total `--expected N`, and `--selection all-starts|published-only|unknown`. The default selection is unknown. Without a complete reconciled all-starts sample the completion fraction stays null. Supply only untimed attempts known to belong to the cutoff. The cutoff excludes later timed events.
+[Example](../examples/events.jsonl). One object per line. Pass `--at`, an independent count of original requests `--starts N`, the independent exclusive attempt total `--expected N`, and `--selection all-starts|published-only|unknown`. The default selection is unknown. Without a complete reconciled all-starts sample the completion fraction stays null. Supply only untimed attempts known to belong to the cutoff. The cutoff excludes later timed events.
 
 - All events have `id` (unique), `item`, `type` and `at`. Only attempts may lack a timestamp. Order ties in the intended sequence. Use one `opened` with scope `product` or `factory` per original request. Optional `expected` is deliver or stop.
 - `attempt` requires status ok, failed or cancelled. Options include phase, role, cycle, attempt, started_at, seconds, kind (run, recovery, work), model (confirmed served only), provider, planned_model, effort. Preserve original positive indices within phase, role and cycle. Omit unknowns. Untimed records contribute counts and any observed usage, never invented intervals.

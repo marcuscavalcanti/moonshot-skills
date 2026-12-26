@@ -67,7 +67,7 @@ class Accounting(unittest.TestCase):
             ]
         )
         self.assertEqual(
-            events.measure(rows, CUT, "all-starts", 2)["scopes"]["product"][
+            events.measure(rows, CUT, "all-starts", 2, starts=1)["scopes"]["product"][
                 "completion"
             ]["ratio"],
             1,

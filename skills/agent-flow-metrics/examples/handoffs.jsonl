@@ -1,0 +1,7 @@
+{"id":"o","type":"opened","scope":"product","item":"A","at":"2026-03-01T10:00:00Z"}
+{"id":"w1","type":"attempt","phase":"build","item":"A","at":"2026-03-01T10:10:00Z","started_at":"2026-03-01T10:00:00Z","attempt":1,"status":"failed","origin":"evaluation","evidence":"e1","usage":{"input":50,"output":10}}
+{"id":"w2","type":"attempt","phase":"build","item":"A","at":"2026-03-01T10:15:00Z","started_at":"2026-03-01T10:10:00Z","attempt":2,"status":"ok","usage":{"input":80,"output":20}}
+{"id":"h","type":"wait","reason":"person","item":"A","started_at":"2026-03-01T10:15:00Z","at":"2026-03-01T11:15:00Z","evidence":"ticket-1"}
+{"id":"a","type":"approved","actor":"human","human_min":3,"item":"A","at":"2026-03-01T11:18:00Z","evidence":"e2"}
+{"id":"p","type":"published","actor":"automatic","evidence":"deploy-2","item":"A","at":"2026-03-01T11:20:00Z","version":"rev2"}
+{"id":"v","type":"verify","check":"good","item":"A","at":"2026-03-08T11:20:00Z","version":"rev2","independent":true,"evidence":"later"}

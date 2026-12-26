@@ -1,0 +1,54 @@
+{
+  "features": [
+    {
+      "id": "store",
+      "area": "data",
+      "depends_on": []
+    },
+    {
+      "id": "api",
+      "area": "data",
+      "depends_on": [
+        "store"
+      ]
+    },
+    {
+      "id": "web",
+      "area": "client",
+      "depends_on": [
+        "api",
+        "desktop"
+      ]
+    },
+    {
+      "id": "desktop",
+      "area": "client",
+      "depends_on": [
+        "api",
+        "web"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "item": "1",
+      "feature": "web",
+      "state": "live"
+    },
+    {
+      "item": "1",
+      "feature": "api",
+      "state": "live"
+    },
+    {
+      "item": "2",
+      "feature": "desktop",
+      "state": "unknown"
+    },
+    {
+      "item": "3",
+      "feature": "store",
+      "state": "pending"
+    }
+  ]
+}

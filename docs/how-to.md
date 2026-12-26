@@ -23,6 +23,18 @@ instruções antes da primeira execução. Compare trabalhos semelhantes.
 Gere o relatório em português e diga o que ainda falta provar.
 ```
 
+## Choose one starting point
+
+| What you have | First action | Evidence to add next |
+| --- | --- | --- |
+| A repository | Run `repo` to locate candidate practices | Log eligibility and actual use on an original request |
+| Selected session exports | Run `sessions` on the selected file or folder | Join an opaque request ID to its outcome and version in your own evidence store |
+| Workflow events | Use `events` with independent queue and attempt totals | Add evidenced waits, blocker sets, decision authors and delayed checks |
+| Experiments | Use `study` to compare matched input versions and rechecks | Repeat the baseline and test the same work independently |
+| Multiple teams | Use `trends` on equal periods within a team and task class | Record mix, exposure, paid cost and human time separately |
+
+Start with [seven questions](../skills/agent-flow-metrics/references/first-study.md). Keep local session exports private. The session reader never links activity to a commit or infers a release. [Input examples and limits](../skills/agent-flow-metrics/references/additional-inputs.md).
+
 ## Reproduce the studies
 
 Run these examples from `skills/agent-flow-metrics`. Use a fresh directory each time. All sample records are fictional.
@@ -39,7 +51,13 @@ python3 scripts/flow.py cases examples/cases.csv --at "$AT" \
 python3 scripts/flow.py cases examples/routes.csv --at "$AT" \
   --baseline M-high --out "$OUT/routes"
 python3 scripts/flow.py events examples/events.jsonl --at "$AT" \
-  --selection all-starts --expected 3 --out "$OUT/events"
+  --selection all-starts --starts 2 --expected 3 --out "$OUT/events"
+python3 scripts/flow.py events examples/handoffs.jsonl --at 2026-03-12T00:00:00Z \
+  --selection all-starts --starts 1 --expected 2 --out "$OUT/handoffs"
+python3 scripts/flow.py sessions examples/session.jsonl --out "$OUT/sessions"
+python3 scripts/flow.py trends examples/trends.csv --out "$OUT/trends"
+python3 scripts/flow.py study examples/study.json --out "$OUT/study"
+python3 scripts/flow.py graph examples/graph.json --out "$OUT/graph"
 python3 scripts/flow.py reviews examples/reviews.jsonl --out "$OUT/reviews"
 python3 scripts/flow.py daily examples/daily.json --out "$OUT/daily"
 echo "$OUT"
@@ -52,6 +70,7 @@ For a supported HTML export use `python3 scripts/flow.py dashboard snapshot.html
 - **Teams.** In this illustration, signal is the fraction of eligible requests receiving the current instructions before the first attempt. Delivery is completed items per week. Across eight teams the rank correlation is positive. Within each segment it is negative. Ask what changed within comparable teams.
 - **Cases.** The reference spent 38 dollars, the alternative spent 33 and setup cost 10. The net result is −5. Only one pair passed both quality checks and had elapsed time recorded. The available sample cannot support expansion.
 - **Routes.** Use [the configuration decision guide](../skills/agent-flow-metrics/references/model-choice.md) for the trade-off between effort, stalled transitions, failed tests and token use. Compare by task class before choosing a default.
+- **Handoffs.** One request waited 60 minutes. Remove the wait event and rerun on a copy. The recommendation changes to investigating the unexplained interval. Omit the independent starts count and the first priority becomes coverage.
 - **Events.** Two original requests generated three attempts. One request shipped and passed follow-up. One correctly stopped. They produced two correct decisions and one delivery.
 - **Reviews.** Four defective versions were blocked. One reason was unrelated to the target defect. One extra correct diagnosis came with an extra false alarm on a clean control.
 - **Daily.** A summary counts two timed attempts. The rows include a third attempt without duration. It failed. Measure the size and direction of the omission before acting.

@@ -1,5 +1,7 @@
 # Which configuration deserves the next trial?
 
+Before comparing configurations, locate the delay. A long interval after code is ready may include checks, a queue or missing observations. Measure those separately with [events](additional-inputs.md). If most measured time is spent on a handoff, test a change to that handoff before optimizing model latency.
+
 First fix the decision. Changing a model, changing effort and adding an agent are separate experiments. Hold two fixed and vary one. For each case, record the model and effort actually served. If the provider confirms only what was requested, name the group as a requested route. Leave served fields unknown. Preserve failed attempts and fallback paths.
 
 Use `events` to reconcile attempts and inspect `scopes.*.routes` by task class, phase, served model and effort. Use `cases` to test matched outcomes. A workflow with several models is one route. Do not credit its output to the final call alone.

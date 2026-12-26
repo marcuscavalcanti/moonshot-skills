@@ -1,0 +1,4 @@
+{"type":"session_meta","payload":{"id":"sample"}}
+{"type":"event_msg","timestamp":"2026-01-01T00:00:10Z","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":80,"cached_input_tokens":20,"output_tokens":10}}}}
+{"type":"event_msg","timestamp":"2026-01-01T00:00:11Z","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":80,"cached_input_tokens":20,"output_tokens":10}}}}
+{"type":"event_msg","timestamp":"2026-01-01T00:02:45Z","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":125,"cached_input_tokens":35,"output_tokens":30}}}}

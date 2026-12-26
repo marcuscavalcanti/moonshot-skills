@@ -1,0 +1,237 @@
+{
+  "schema": "flow.study/v1",
+  "experiments": {
+    "instruction-B": [
+      {
+        "arm": "reference",
+        "base": "task-0",
+        "case": "variant-0",
+        "rep": 1,
+        "seconds": 40,
+        "tokens": 100,
+        "passed": false,
+        "artifact": "v00",
+        "recheck": {
+          "artifact": "v00",
+          "suite": "held-out",
+          "independent": true,
+          "failed": [
+            "checkA"
+          ]
+        }
+      },
+      {
+        "arm": "candidate",
+        "base": "task-0",
+        "case": "variant-0",
+        "rep": 1,
+        "seconds": 45,
+        "tokens": 110,
+        "passed": true,
+        "artifact": "v01",
+        "recheck": {
+          "artifact": "v01",
+          "suite": "held-out",
+          "independent": true,
+          "failed": [
+            "checkB"
+          ]
+        }
+      },
+      {
+        "arm": "reference",
+        "base": "task-1",
+        "case": "variant-1",
+        "rep": 1,
+        "seconds": 40,
+        "tokens": 100,
+        "passed": true,
+        "artifact": "v10",
+        "recheck": {
+          "artifact": "v10",
+          "suite": "held-out",
+          "independent": true,
+          "failed": []
+        }
+      },
+      {
+        "arm": "candidate",
+        "base": "task-1",
+        "case": "variant-1",
+        "rep": 1,
+        "seconds": 45,
+        "tokens": 110,
+        "passed": true,
+        "artifact": "v11",
+        "recheck": {
+          "artifact": "v11",
+          "suite": "held-out",
+          "independent": true,
+          "failed": [
+            "checkB"
+          ]
+        }
+      },
+      {
+        "arm": "reference",
+        "base": "task-2",
+        "case": "variant-2",
+        "rep": 1,
+        "seconds": 40,
+        "tokens": 100,
+        "passed": true,
+        "artifact": "v20",
+        "recheck": {
+          "artifact": "v20",
+          "suite": "held-out",
+          "independent": true,
+          "failed": []
+        }
+      },
+      {
+        "arm": "candidate",
+        "base": "task-2",
+        "case": "variant-2",
+        "rep": 1,
+        "seconds": 45,
+        "tokens": 40,
+        "passed": true,
+        "artifact": "v21",
+        "recheck": {
+          "artifact": "v21",
+          "suite": "held-out",
+          "independent": true,
+          "failed": []
+        }
+      }
+    ]
+  },
+  "attempts": [
+    {
+      "attempt": "X1",
+      "execution": "trial-X",
+      "at": "2026-01-01T00:00:01Z",
+      "tokens": 75,
+      "seconds": 20,
+      "valid": false
+    },
+    {
+      "attempt": "X2",
+      "execution": "trial-X",
+      "at": "2026-01-01T00:00:15Z",
+      "tokens": 30,
+      "seconds": 9,
+      "valid": true
+    }
+  ],
+  "stages": [
+    {
+      "arm": "reference",
+      "base": "task-0",
+      "phase": "setup",
+      "slot": "one",
+      "tokens": 10
+    },
+    {
+      "arm": "reference",
+      "base": "task-0",
+      "phase": "build",
+      "slot": "one",
+      "tokens": 100
+    },
+    {
+      "arm": "candidate",
+      "base": "task-0",
+      "phase": "setup",
+      "slot": "one",
+      "tokens": 35
+    },
+    {
+      "arm": "candidate",
+      "base": "task-0",
+      "phase": "build",
+      "slot": "one",
+      "tokens": 90
+    },
+    {
+      "arm": "reference",
+      "base": "task-1",
+      "phase": "setup",
+      "slot": "one",
+      "tokens": 10
+    },
+    {
+      "arm": "reference",
+      "base": "task-1",
+      "phase": "build",
+      "slot": "one",
+      "tokens": 100
+    },
+    {
+      "arm": "candidate",
+      "base": "task-1",
+      "phase": "setup",
+      "slot": "one",
+      "tokens": 35
+    },
+    {
+      "arm": "candidate",
+      "base": "task-1",
+      "phase": "build",
+      "slot": "one",
+      "tokens": 90
+    },
+    {
+      "arm": "reference",
+      "base": "task-2",
+      "phase": "setup",
+      "slot": "one",
+      "tokens": 10
+    },
+    {
+      "arm": "reference",
+      "base": "task-2",
+      "phase": "build",
+      "slot": "one",
+      "tokens": 100
+    },
+    {
+      "arm": "candidate",
+      "base": "task-2",
+      "phase": "setup",
+      "slot": "one",
+      "tokens": 35
+    },
+    {
+      "arm": "candidate",
+      "base": "task-2",
+      "phase": "build",
+      "slot": "one",
+      "tokens": 90
+    }
+  ],
+  "blockers": [
+    {
+      "group": "1",
+      "approved": 4,
+      "observations": 10,
+      "hours": 8
+    },
+    {
+      "group": "2+",
+      "approved": 1,
+      "observations": 9,
+      "hours": 13
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "x",
+      "actor": "delegated"
+    },
+    {
+      "decision": "y",
+      "actor": "unknown"
+    }
+  ]
+}

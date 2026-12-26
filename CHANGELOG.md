@@ -2,6 +2,13 @@
 
 Changes follow [Semantic Versioning](https://semver.org/). Machine-readable contracts carry their own schema identifiers.
 
+## [0.4.0] — 2026-12-26
+
+- Start with seven measurements and one reversible experiment. Event recommendations now depend on observed gaps, waits, blockers and outcome evidence.
+- Separate open work at the cutoff from deliveries, timed activity from evidenced waits, and decisions from measured human minutes. Show the population old enough for follow-up.
+- Add paired studies, independent rechecks, attempt accounting, setup costs, local session counters, within-team trends and dependency reach. Extend historical dashboard, daily and review readers.
+- **Migration for events** — supply independent `--starts` and `--expected` controls with `--selection all-starts` for completion. Previously an attempt count alone could pass reconciliation. Use opaque display labels without slashes. Review [input changes](skills/agent-flow-metrics/references/additional-inputs.md) before comparing runs.
+
 ## [0.3.0] — 2026-12-26
 
 - Compare model and effort settings on matched tasks, broken down by work class. Added a synthetic replay and a decision guide.
@@ -24,3 +31,5 @@ Use `scripts/flow.py` and map inputs to the [v1 contracts](skills/agent-flow-met
 [0.2.0]: https://github.com/marcuscavalcanti/moonshot-skills/releases/tag/v0.2.0
 
 [0.3.0]: https://github.com/marcuscavalcanti/moonshot-skills/compare/v0.2.0...v0.3.0
+
+[0.4.0]: https://github.com/marcuscavalcanti/moonshot-skills/compare/v0.3.0...v0.4.0

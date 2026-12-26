@@ -10,6 +10,25 @@ Agent Flow Metrics is a portable skill for Codex and Claude from [Moonshot Facto
 
 [Download the skill](https://github.com/marcuscavalcanti/moonshot-skills/releases/latest) · [Copy a prompt](#run-your-first-analysis) · [How to use it](docs/how-to.md) · [Measurement method](skills/agent-flow-metrics/references/method.md) · [Inputs](skills/agent-flow-metrics/references/inputs.md) · [Outputs](skills/agent-flow-metrics/references/outputs.md)
 
+## Where did the 80 minutes go?
+
+A request took **80 minutes** to ship. The agents spent 15 minutes on two attempts. The request waited 60 minutes for a person. Five minutes remain unexplained by the recorded intervals. The person reported **three minutes of work**. Those minutes do not extend the 80-minute clock.
+
+The [synthetic trace](skills/agent-flow-metrics/examples/handoffs.jsonl) includes the failed attempt and a later independent check on the delivered version. A faster model could affect only part of that timeline. Try one notification when a decision is ready. Check response time, operator minutes and quality seven days after delivery. Keep approvals in place.
+
+![An 80-minute synthetic delivery, including 15 minutes of work and a 60-minute wait](docs/handoffs.png)
+
+Reproduce the report from the root of a clone.
+
+```sh
+cd skills/agent-flow-metrics
+python3 scripts/flow.py events examples/handoffs.jsonl \
+  --at 2026-03-12T00:00:00Z --starts 1 --expected 2 --selection all-starts \
+  --product "Delivery Engineering" --out ../../reports/handoffs
+```
+
+For a first pilot, use [seven questions in order](skills/agent-flow-metrics/references/first-study.md). Reconcile starts, separate work from waits, check lasting outcomes, inspect open blockers, count all attempts, measure human effort and trace failures to evidence. Start with one work class in one team.
+
 ## Try the question that motivated it
 
 > Teams using more agent automation seem to ship more each week. Does the pattern hold for teams doing similar work? What should we try next?
@@ -22,18 +41,18 @@ In the [synthetic example](skills/agent-flow-metrics/examples/teams.csv), rank c
 
 Requires Python 3.10+ and Node.js 20+ on the machine generating the report. Git is needed for repository scans. The analysis uses only the Python standard library and the included design checker. No API key, hosted database or background collector is required.
 
-Download `agent-flow-metrics-v0.3.0.zip` and `SHA256SUMS` from the [v0.3.0 release](https://github.com/marcuscavalcanti/moonshot-skills/releases/tag/v0.3.0). From your downloads directory, verify the package, then choose the relevant install lines.
+Download `agent-flow-metrics-v0.4.0.zip` and `SHA256SUMS` from the [v0.4.0 release](https://github.com/marcuscavalcanti/moonshot-skills/releases/tag/v0.4.0). From your downloads directory, verify the package, then choose the relevant install lines.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
 
 # Codex
 mkdir -p "$HOME/.agents/skills"
-unzip -n agent-flow-metrics-v0.3.0.zip -d "$HOME/.agents/skills"
+unzip -n agent-flow-metrics-v0.4.0.zip -d "$HOME/.agents/skills"
 
 # Claude Code
 mkdir -p "$HOME/.claude/skills"
-unzip -n agent-flow-metrics-v0.3.0.zip -d "$HOME/.claude/skills"
+unzip -n agent-flow-metrics-v0.4.0.zip -d "$HOME/.claude/skills"
 ```
 
 These commands are for **first installation**. For an upgrade, move the existing skill directory to a backup outside the skills root first. Open a new session. Use `$agent-flow-metrics` in Codex or `/agent-flow-metrics` in Claude Code. See [other installation options](docs/how-to.md#installation-options) for plugins and hosted environments.
@@ -48,7 +67,7 @@ The plugin form uses `/moonshot-skills:agent-flow-metrics`.
 
 ## Run your first analysis
 
-Open the project in a new session after installation. Copy the prompt for your assistant. If you have [run records or matched cases](skills/agent-flow-metrics/references/inputs.md), attach them so the skill can compare time, cost and quality.
+Open the project in a new session after installation. For a short first run, ask “Where does one request spend its time? Include open work, show what you cannot measure and propose one change with a follow-up check.” Use one of the prompts below for a broader review. If you have [run records or matched cases](skills/agent-flow-metrics/references/inputs.md), attach them so the skill can compare time, cost and quality.
 
 **Codex**
 
@@ -141,7 +160,11 @@ Open `reports/example/report.html` from the repository root. Each run writes a f
 | Where do we lack visibility? | Git checkout or path inventory | Candidate controls and gaps in usage evidence |
 | Does exposure track delivery? | One row per team in a fixed period | Rank correlation, segment reversal and coverage |
 | Should we adopt a different workflow? | Matched cases and a cost policy | Discordant outcomes, missing checks, operating cash and investment |
-| Where do attempts go? | Event stream and an independent attempt count | Retries, work after review, parallel time, missing attempts and model routing |
+| Where did delivery time go? | Events and independent counts of starts and attempts | Work, explicit waits, unexplained gaps, open items and verified outcomes |
+| Which data can I use today? | A selected local Codex or Claude Code export | Usage, repeated counters, missing telemetry and remaining links to outcomes |
+| Did the same team improve? | Equal periods within one work class | Verified output per staffed day, exposure and human minutes |
+| Did extra instructions or checks pay off? | Matched trials, original artifacts and rechecks | Preparation cost, changed judgments and sensitivity to one task |
+| What else might a change affect? | Declared dependencies and a queue snapshot | Distinct dependents, cycles, repeated work items and unknown states |
 | Is a second reviewer worth it? | Same version, two decisions, independent labels | Additional diagnoses, new justified blocks and false alarms |
 | Can we recover a prior measurement? | Supported aggregate or HTML export | Reconciled totals and the limits of the source population |
 

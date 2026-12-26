@@ -8,6 +8,8 @@ from statistics import median
 
 from common import check, count, digest, number, tag
 from events import work
+from reach import quorum
+from contrasts import effort_budget
 
 
 def daily(data):
@@ -66,6 +68,7 @@ def daily(data):
     timed = [r for r in selected if r["seconds"] is not None]
     return dict(
         layout="daily-aggregate",
+        quorum=quorum(data, gaps),
         days=len(labels),
         selection="published-only",
         completion=None,
@@ -134,6 +137,7 @@ def benchmark(data):
             median_paired_delta_s=float(src["paired_delta_median_s"]),
             sensitivity=dict(on=i, off=j, n=m, on_only=c, off_only=d),
         )
+        rows["break_even"] = effort_budget(src, rows)
         out[tag(name)] = rows
     check(out, "Empty benchmark")
     return dict(layout="paired-benchmark", arms=out, cash_roi=None)

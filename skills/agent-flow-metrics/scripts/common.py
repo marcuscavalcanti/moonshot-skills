@@ -8,7 +8,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 ROOT = Path(__file__).resolve().parent.parent
 KIT = ROOT / "assets" / "kit-design"
 
@@ -32,6 +32,11 @@ def tag(value):
         and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+/:-]{0,119}", value),
         "Use short opaque identifiers",
     )
+    return value
+
+
+def label(value):
+    check("/" not in tag(value), "Use opaque display labels without slashes")
     return value
 
 

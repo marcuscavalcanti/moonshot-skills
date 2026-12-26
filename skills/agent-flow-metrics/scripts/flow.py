@@ -9,6 +9,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import actions
+import contrasts
+import sessions
+import timeline
+import reach
 import events
 import read_reports
 import report
@@ -38,12 +42,25 @@ def collect(a, cut):
         )
         policy = loads(read(a.policy))
         check(isinstance(policy, dict), "Policy must be an object")
-    if mode == "repo":
+    if mode == "sessions":
+        try:
+            fingerprint, data = sessions.extract(a.source)
+        except (OSError, TypeError, ValueError, KeyError, AttributeError):
+            raise ValueError(
+                "Invalid or inconsistent telemetry. Check the sessions contract."
+            ) from None
+    elif mode == "repo":
         fingerprint, data = sources.repository(a.source, policy)
     else:
         raw = read(a.source)
         fingerprint = digest(raw)
-        if mode == "inventory":
+        if mode == "study":
+            data = contrasts.study(loads(raw))
+        elif mode == "graph":
+            data = dict(layout="graph", graph=reach.graph(loads(raw)))
+        elif mode == "trends":
+            data = timeline.trends(csv_rows(raw))
+        elif mode == "inventory":
             data = sources.inventory(raw.decode("utf-8-sig").splitlines(), policy)
         elif mode == "teams":
             data = studies.association(csv_rows(raw))
@@ -60,7 +77,7 @@ def collect(a, cut):
             data = studies.cases(csv_rows(raw), cut, a.window, a.baseline, policy)
         elif mode == "events":
             data = events.measure(
-                json_lines(raw), cut, a.selection, a.expected, a.window
+                json_lines(raw), cut, a.selection, a.expected, a.window, a.starts
             )
         elif mode == "reviews":
             data = studies.reviews(json_lines(raw))
@@ -71,7 +88,8 @@ def collect(a, cut):
     check((not a.unit and not a.outcome) or mode == "teams", "Use units with teams")
     check(a.baseline is None or mode == "cases", "Baseline requires cases")
     check(
-        mode == "events" or (a.expected is None and a.selection == "unknown"),
+        mode == "events"
+        or (a.expected is None and a.starts is None and a.selection == "unknown"),
         "Use selection and expected counts with events",
     )
     return dict(
@@ -170,12 +188,19 @@ def main():
         ("cases", "Compare original cases in CSV"),
         ("events", "Reconcile event JSONL"),
         ("reviews", "Check review pairs in JSONL"),
+        ("study", "Compare matched trials, effort, rechecks and preparation"),
+        ("graph", "Trace declared dependencies and reconcile the queue"),
+        ("trends", "Compare each team to its own previous period"),
+        ("sessions", "Audit selected Codex or Claude JSONL exports"),
         ("daily", "Reconcile a daily aggregate JSON export"),
         ("dashboard", "Read a supported HTML snapshot"),
     ]:
         p = sub.add_parser(mode, help=desc)
         p.add_argument("source", type=Path)
         p.add_argument("--out", type=Path, required=True, help="New directory")
+        p.add_argument(
+            "--starts", type=int, help="Independent count of original starts for events"
+        )
         p.add_argument("--product", default="Agent Flow Metrics")
         p.add_argument("--lang", default="en", choices=["en", "pt", "pt-BR"])
         p.add_argument(

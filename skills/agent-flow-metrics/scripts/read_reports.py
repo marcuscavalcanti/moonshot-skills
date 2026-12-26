@@ -8,6 +8,9 @@ from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
 
+import exports
+from reach import legacy_graph
+
 LIMIT = 32 * 1024 * 1024
 
 
@@ -316,6 +319,7 @@ def panel(data):
             diagnosed_neither=n - union,
         ),
     )
+    result["insights"] = exports.panel(data)
     result["pilot"] = pilot_summary(data.get("base", {}))
     invalid = [q for q in rows if not q["valida"] and q.get("tokensLidos") is True]
     result["known_invalid_tokens"] = (
@@ -347,9 +351,26 @@ def parse(text):
         from sources import benchmark, windows
 
         k, v = extra[0]
-        return (benchmark if k == "numbers" else windows)(
-            json.loads(v, object_pairs_hook=strict)
-        )
+        src = json.loads(v, object_pairs_hook=strict)
+        if k == "numbers":
+            return benchmark(src)
+        output = windows(src)
+        output["periods"] = exports.periods(src)
+        output["stage_summary"] = exports.visible_stages(text)
+        lead = output["periods"].get("1w", {}).get("metrics", {}).get("lead")
+        if output["stage_summary"] and lead:
+            require([x["n"] for x in lead] == output["stage_summary"]["items"])
+        graphs = [
+            s
+            for node, kind, s in p.scripts
+            if node == "mm-dados" and kind == "application/json"
+        ]
+        require(len(graphs) <= 1)
+        if graphs:
+            output["graph"] = legacy_graph(
+                json.loads(graphs[0], object_pairs_hook=strict)
+            )
+        return output
     if data:
         return panel(json.loads(data[0], object_pairs_hook=strict))
     if maps:
