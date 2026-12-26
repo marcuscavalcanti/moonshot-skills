@@ -8,7 +8,7 @@
 
 Agent Flow Metrics is a portable skill for Codex and Claude from [Moonshot Factory](#design-and-privacy). It reads local evidence, checks what the numbers can support and produces a decision brief with a reversible experiment. Ask in your language. Keep the evidence on your machine.
 
-[Download the skill](https://github.com/marcuscavalcanti/moonshot-skills/releases/latest) · [How to use it](docs/how-to.md) · [Measurement method](skills/agent-flow-metrics/references/method.md) · [Inputs](skills/agent-flow-metrics/references/inputs.md) · [Outputs](skills/agent-flow-metrics/references/outputs.md)
+[Download the skill](https://github.com/marcuscavalcanti/moonshot-skills/releases/latest) · [Copy a prompt](#run-your-first-analysis) · [How to use it](docs/how-to.md) · [Measurement method](skills/agent-flow-metrics/references/method.md) · [Inputs](skills/agent-flow-metrics/references/inputs.md) · [Outputs](skills/agent-flow-metrics/references/outputs.md)
 
 ## Try the question that motivated it
 
@@ -45,6 +45,80 @@ For Claude Code versions supporting the marketplace shortcut, the plugin can als
 ```
 
 The plugin form uses `/moonshot-skills:agent-flow-metrics`.
+
+## Run your first analysis
+
+Open the project in a new session after installation. Copy the prompt for your assistant. If you have [run records or matched cases](skills/agent-flow-metrics/references/inputs.md), attach them so the skill can compare time, cost and quality.
+
+**Codex**
+
+```text
+$agent-flow-metrics
+Assess how this project uses agents and where the workflow could improve.
+
+Where do we spend the most time and money? Which model and effort setting
+works best for each type of task? Which retries made no progress?
+Which changes have a measurable benefit after adoption?
+
+Recommend up to three decisions, in order of impact. For each, show the
+evidence, your confidence, what is missing and one experiment that could
+change your recommendation.
+
+If you only have the repository, tell me what to measure first.
+Write the HTML report and proposals for review outside the project.
+Leave the project unchanged.
+```
+
+<details>
+<summary>Claude Code · copy the prompt</summary>
+
+For a marketplace installation, use `/moonshot-skills:agent-flow-metrics` on the first line.
+
+```text
+/agent-flow-metrics
+Assess how this project uses agents and where the workflow could improve.
+
+Where do we spend the most time and money? Which model and effort setting
+works best for each type of task? Which retries made no progress?
+Which changes have a measurable benefit after adoption?
+
+Recommend up to three decisions, in order of impact. For each, show the
+evidence, your confidence, what is missing and one experiment that could
+change your recommendation.
+
+If you only have the repository, tell me what to measure first.
+Write the HTML report and proposals for review outside the project.
+Leave the project unchanged.
+```
+
+</details>
+
+<details>
+<summary>Exemplo em português · Codex e Claude Code</summary>
+
+No Claude Code, troque a primeira linha por `/agent-flow-metrics`. Se instalou pelo marketplace, use `/moonshot-skills:agent-flow-metrics`.
+
+```text
+$agent-flow-metrics
+Analise a maturidade e a eficiência dos fluxos agênticos deste projeto.
+
+Onde estamos gastando mais tempo e dinheiro? Quais modelos e níveis de
+esforço têm a melhor relação entre qualidade e custo por tipo de tarefa?
+Quais repetições não trouxeram progresso? Que melhorias já demonstraram
+benefício depois que passaram a ser usadas?
+
+Priorize até três decisões por impacto. Para cada uma, mostre os dados,
+o grau de confiança, o que falta saber e um experimento que possa mudar
+a recomendação.
+
+Se só houver dados do repositório, indique o que medir primeiro.
+Gere o relatório HTML em português e as propostas para revisão fora
+da pasta do projeto. Não altere o projeto.
+```
+
+</details>
+
+Open `report.html` for the decision, check `metrics.json` for the underlying counts and review the proposed experiment in `actions.json`. With repository access alone, expect an inventory and a measurement plan. Comparisons require evidence of actual runs.
 
 ## Run without an assistant
 
