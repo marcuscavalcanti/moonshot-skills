@@ -8,7 +8,7 @@
       "name": "moonshot-skills",
       "source": "./",
       "description": "Measure delivery, review value and cost in agent workflows using local evidence.",
-      "version": "0.2.0"
+      "version": "0.3.0"
     }
   ],
   "metadata": {

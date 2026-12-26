@@ -36,6 +36,8 @@ python3 scripts/flow.py teams examples/teams.csv --outcome throughput \
   --unit "entregas por semana" --lang pt-BR --out "$OUT/teams"
 python3 scripts/flow.py cases examples/cases.csv --at "$AT" \
   --baseline native --policy examples/policy.json --out "$OUT/cases"
+python3 scripts/flow.py cases examples/routes.csv --at "$AT" \
+  --baseline M-high --out "$OUT/routes"
 python3 scripts/flow.py events examples/events.jsonl --at "$AT" \
   --selection all-starts --expected 3 --out "$OUT/events"
 python3 scripts/flow.py reviews examples/reviews.jsonl --out "$OUT/reviews"
@@ -49,6 +51,7 @@ For a supported HTML export use `python3 scripts/flow.py dashboard snapshot.html
 
 - **Teams.** In this illustration, signal is the fraction of eligible requests receiving the current instructions before the first attempt. Delivery is completed items per week. Across eight teams the rank correlation is positive. Within each segment it is negative. Ask what changed within comparable teams.
 - **Cases.** The reference spent 38 dollars, the alternative spent 33 and setup cost 10. The net result is −5. Only one pair passed both quality checks and had elapsed time recorded. The available sample cannot support expansion.
+- **Routes.** Use [the configuration decision guide](../skills/agent-flow-metrics/references/model-choice.md) for the trade-off between effort, stalled transitions, failed tests and token use. Compare by task class before choosing a default.
 - **Events.** Two original requests generated three attempts. One request shipped and passed follow-up. One correctly stopped. They produced two correct decisions and one delivery.
 - **Reviews.** Four defective versions were blocked. One reason was unrelated to the target defect. One extra correct diagnosis came with an extra false alarm on a clean control.
 - **Daily.** A summary counts two timed attempts. The rows include a third attempt without duration. It failed. Measure the size and direction of the omission before acting.

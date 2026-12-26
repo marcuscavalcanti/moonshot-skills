@@ -42,6 +42,10 @@ def build(mode, d, lang, product, when):
             return None
         return f"{x:.2f}".replace(".", ",") if pt else f"{x:.2f}"
 
+    def whole(x):
+        value = f"{int(x):,}"
+        return value.replace(",", ".") if pt else value
+
     def minutes(x):
         if x is None:
             return None
@@ -404,18 +408,151 @@ def build(mode, d, lang, product, when):
         )
         for name, r in s[:6]:
             v = r["summary"]
+            tokens = v["tokens"]
+            observed = tokens["observed"]
+            qty = whole(tokens["known_sum"]) if observed else miss
+            human = v["human_minutes"]
+
+            def covered(x, n):
+                return (
+                    " · "
+                    + (x or miss)
+                    + " · "
+                    + t("cases", "casos")
+                    + " "
+                    + ratio(n, v["n"])
+                )
+
             detail(
                 name,
-                t("Expected decisions matched", "Decisões corretas")
-                + " · "
-                + (val(v["decision"]) or miss),
                 t(
-                    "Cases with evidence of progress or repetition",
-                    "Casos com registro de progresso ou repetição",
+                    "Passed independent follow-up",
+                    "Passaram na verificação independente",
                 )
                 + " · "
-                + ratio(v["progress_coverage"], v["n"]),
+                + (ratio(v["good"], v["qualified"]) or miss),
+                t("First pass", "Aprovação de primeira")
+                + " · "
+                + (val(v["first_pass"]) or miss),
+                t("Correct decisions", "Decisões corretas")
+                + " · "
+                + (val(v["decision"]) or miss),
+                t("Median minutes to delivery", "Minutos até a entrega na mediana")
+                + covered(fmt(v["median_elapsed_min"]), v["timed_deliveries"]),
+                t("Human minutes", "Minutos de trabalho humano")
+                + covered(fmt(human["known_sum"]), human["observed"]),
+                t("Transitions without progress", "Transições sem progresso")
+                + covered(
+                    ratio(v["reported_stalls"], v["transitions_checked"]),
+                    v["progress_coverage"],
+                ),
+                t("Failed tests", "Testes com falha")
+                + covered(val(v["failures"]), v["test_coverage"]),
+                "Tokens" + covered(qty, observed),
             )
+        if len(s) > 6:
+            limits.append(
+                t(
+                    "The first six flows are expanded here. All flows appear in metrics.json.",
+                    "Há detalhes dos seis primeiros fluxos. Todos estão em metrics.json.",
+                )
+            )
+        if single:
+            losses = single["reference_only"]
+            gains = single["alternative_only"]
+            paired = single["quality_pairs"]
+            if paired and (losses or gains):
+                alternative = next(iter(d["comparisons"]))
+                baseline = d["baseline"]
+                if losses and gains:
+                    headline = t(
+                        "Each route passed cases that the other missed.",
+                        "Cada fluxo passou em casos que o outro perdeu.",
+                    )
+                else:
+                    route = baseline if losses else alternative
+                    count = losses + gains
+                    headline = (
+                        t(
+                            f"Only {route} passed the check on one matched case.",
+                            f"Em um dos casos, só {route} passou na verificação.",
+                        )
+                        if count == 1
+                        else t(
+                            f"Only {route} passed the check on {count} matched cases.",
+                            f"Em {count} casos, só {route} passou na verificação.",
+                        )
+                    )
+                head(
+                    headline,
+                    t("Reference and alternative", "Referência e alternativa")
+                    + " · "
+                    + baseline
+                    + " / "
+                    + alternative
+                    + " · "
+                    + str(paired)
+                    + (
+                        t(" verified pairs", " pares conferidos")
+                        if paired != 1
+                        else t(" verified pair", " par conferido")
+                    ),
+                )
+            if single["paired_by_kind"]:
+                counts = []
+                for kind, x in list(single["paired_by_kind"].items())[:8]:
+                    pair_counts = ratio(x["checked"], x["matched"])
+                    disagreements = (
+                        (str(x["reference_only"]) + " / " + str(x["alternative_only"]))
+                        if x["checked"]
+                        else miss
+                    )
+                    counts.append(kind + " · " + pair_counts + " · " + disagreements)
+                detail(
+                    t(
+                        "Did the result depend on the work?",
+                        "O resultado muda por tipo de tarefa?",
+                    ),
+                    t(
+                        "Checked pairs, then passes exclusive to the reference and to the alternative.",
+                        "Pares conferidos, seguidos dos acertos exclusivos da referência e da alternativa.",
+                    ),
+                    *counts,
+                )
+                if len(single["paired_by_kind"]) > 8:
+                    limits.append(
+                        t(
+                            "The first eight task classes appear here. See metrics.json for all classes.",
+                            "A lista mostra as oito primeiras classes. Veja todas em metrics.json.",
+                        )
+                    )
+            if losses:
+                act(
+                    t(
+                        "Trace the cases that only passed on the reference",
+                        "Investigar os casos que só passaram na referência",
+                    ),
+                    t(
+                        "A faster route may hide a failure in one task class.",
+                        "Uma rota mais rápida pode esconder uma falha em um tipo de tarefa.",
+                    ),
+                    t(
+                        "Replay the same inputs by class and count independently confirmed outcomes.",
+                        "Repetir os mesmos pedidos por classe e contar os resultados confirmados de forma independente.",
+                    ),
+                    t(
+                        "Freeze the judge and follow-up window.",
+                        "Manter o revisor e a janela de acompanhamento.",
+                    ),
+                    t(
+                        "A new serious defect appears or a pair loses evidence.",
+                        "surgir uma falha grave ou faltar evidência de um dos lados.",
+                    ),
+                    t(
+                        "Retain the reference route for affected work.",
+                        "Manter a referência nas tarefas afetadas.",
+                    ),
+                )
         if len(s) == 1:
             detail(
                 t("Comparison", "Comparação"),
@@ -585,6 +722,41 @@ def build(mode, d, lang, product, when):
                     "Aguardam publicação após o aceite",
                 )
                 + f" · {r['approved_waiting']}",
+            )
+            q = r["attempts"]
+            tokens = q["tokens"]
+            progress = r["progress_observed"]
+            stalled = r["stall_signals"]
+            detail(
+                name + " · " + t("Capacity", "Capacidade"),
+                t(
+                    "Signals of no progress among checked attempts",
+                    "Sinais de falta de progresso entre tentativas conferidas",
+                )
+                + " · "
+                + (ratio(stalled["attempts"], progress) if stalled else miss),
+                t(
+                    "Attempts with progress evidence",
+                    "Tentativas com registro de progresso",
+                )
+                + " · "
+                + (ratio(progress, q["attempts"]) or miss),
+                t("Restarts and recoveries", "Reinícios e recuperações")
+                + f" · {r['restarts']} / {r['recoveries']}",
+                t("Known tokens", "Tokens registrados")
+                + " · "
+                + (whole(tokens["known_sum"]) if tokens["observed"] else miss),
+                t("Attempts with token counts", "Tentativas com contagem de tokens")
+                + " · "
+                + (ratio(tokens["observed"], q["attempts"]) or miss),
+                t(
+                    "Work time and active time from observed intervals",
+                    "Tempo somado e tempo ativo nos intervalos conhecidos",
+                )
+                + " · "
+                + (minutes(q["time_s"]["known_sum"]) or miss)
+                + " / "
+                + (minutes(q["active_s"]) or miss),
             )
             rows.append(
                 [

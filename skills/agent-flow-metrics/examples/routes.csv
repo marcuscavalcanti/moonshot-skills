@@ -1,0 +1,9 @@
+case,flow,kind,state,elapsed_min,human_min,check,delivery_at,checked_at,check_ref,verifier,cohort,reviewer,rounds,stalls,progress_ref,first_pass,tests,failures,tokens
+c1,M-high,docs,delivered,18,5,good,2026-01-01T00:00:00Z,2026-01-09T00:00:00Z,q1,independent,january,reviewer1,2,0,t1,1,20,0,9400
+c1,M-medium,docs,delivered,11,4,good,2026-01-01T00:00:00Z,2026-01-09T00:00:00Z,q2,independent,january,reviewer1,2,0,t2,1,20,0,4800
+c2,M-high,docs,delivered,22,4,good,2026-01-01T00:00:00Z,2026-01-09T00:00:00Z,q3,independent,january,reviewer1,3,0,t3,0,20,1,10300
+c2,M-medium,docs,delivered,16,5,good,2026-01-01T00:00:00Z,2026-01-09T00:00:00Z,q4,independent,january,reviewer1,3,1,t4,0,20,2,6900
+c3,M-high,state,delivered,32,6,good,2026-01-01T00:00:00Z,2026-01-09T00:00:00Z,q5,independent,january,reviewer1,4,1,t5,0,90,2,23600
+c3,M-medium,state,delivered,23,6,bad,2026-01-01T00:00:00Z,2026-01-02T00:00:00Z,q6,independent,january,reviewer1,4,2,t6,0,90,4,10700
+c4,M-high,state,delivered,41,8,good,2026-01-01T00:00:00Z,2026-01-09T00:00:00Z,q7,independent,january,reviewer1,2,0,t7,1,90,0,25200
+c4,M-medium,state,delivered,35,8,good,2026-01-01T00:00:00Z,2026-01-09T00:00:00Z,q8,independent,january,reviewer1,3,1,t8,0,90,1,11300

@@ -178,6 +178,9 @@ def count_summary(rs):
         median_elapsed_min=median(timed) if timed else None,
         timed_deliveries=len(timed),
         progress_coverage=len(progress),
+        transitions_checked=sum(max(0, r["rounds"] - 1) for r in progress)
+        if progress
+        else None,
         reported_stalls=sum(r["stalls"] for r in progress) if progress else None,
         human_minutes=subtotal([r["human_min"] for r in rs]),
         tokens=subtotal([r["tokens"] for r in rs]),
@@ -329,6 +332,16 @@ def compare(a, b, policy):
 
     complete = [k for k in matched if all(g[k]["qualified"] for g in (a, b))]
     result["quality_pairs"] = len(complete)
+    result["paired_by_kind"] = {}
+    for kind in sorted({a[k]["kind"] for k in matched}):
+        within = [k for k in complete if a[k]["kind"] == kind]
+        result["paired_by_kind"][kind] = dict(
+            matched=sum(a[k]["kind"] == kind for k in matched),
+            checked=len(within),
+            reference_only=sum(good(a[k]) and not good(b[k]) for k in within),
+            alternative_only=sum(good(b[k]) and not good(a[k]) for k in within),
+            both_good=sum(good(a[k]) and good(b[k]) for k in within),
+        )
     result["reference_only"] = sum(good(a[k]) and not good(b[k]) for k in complete)
     result["alternative_only"] = sum(good(b[k]) and not good(a[k]) for k in complete)
     timed = [

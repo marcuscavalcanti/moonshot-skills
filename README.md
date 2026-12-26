@@ -22,18 +22,18 @@ In the [synthetic example](skills/agent-flow-metrics/examples/teams.csv), rank c
 
 Requires Python 3.10+ and Node.js 20+ on the machine generating the report. Git is needed for repository scans. The analysis uses only the Python standard library and the included design checker. No API key, hosted database or background collector is required.
 
-Download `agent-flow-metrics-v0.2.0.zip` and `SHA256SUMS` from the [v0.2.0 release](https://github.com/marcuscavalcanti/moonshot-skills/releases/tag/v0.2.0). From your downloads directory, verify the package, then choose the relevant install lines.
+Download `agent-flow-metrics-v0.3.0.zip` and `SHA256SUMS` from the [v0.3.0 release](https://github.com/marcuscavalcanti/moonshot-skills/releases/tag/v0.3.0). From your downloads directory, verify the package, then choose the relevant install lines.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
 
 # Codex
 mkdir -p "$HOME/.agents/skills"
-unzip -n agent-flow-metrics-v0.2.0.zip -d "$HOME/.agents/skills"
+unzip -n agent-flow-metrics-v0.3.0.zip -d "$HOME/.agents/skills"
 
 # Claude Code
 mkdir -p "$HOME/.claude/skills"
-unzip -n agent-flow-metrics-v0.2.0.zip -d "$HOME/.claude/skills"
+unzip -n agent-flow-metrics-v0.3.0.zip -d "$HOME/.claude/skills"
 ```
 
 These commands are for **first installation**. For an upgrade, move the existing skill directory to a backup outside the skills root first. Open a new session. Use `$agent-flow-metrics` in Codex or `/agent-flow-metrics` in Claude Code. See [other installation options](docs/how-to.md#installation-options) for plugins and hosted environments.
@@ -72,6 +72,12 @@ Open `reports/example/report.html` from the repository root. Each run writes a f
 | Can we recover a prior measurement? | Supported aggregate or HTML export | Reconciled totals and the limits of the source population |
 
 The distinctive part is the chain from **repository signal → observed exposure → delivery → follow-up → use → benefit**. Stop at the last link supported by the data. A correct refusal can be a good decision even when nothing ships. A release can sit unused. A cheaper attempt can increase the total cost of an accepted change.
+
+## What if using fewer tokens leads to more retries?
+
+In the [model and effort example](skills/agent-flow-metrics/references/model-choice.md), medium effort uses 33,700 tokens versus 68,500 on high. It also has four transitions without progress out of eight, compared with one out of seven. One change involving state only passes follow-up on high. Both documentation tasks pass on both routes.
+
+A sensible next experiment is a replay of new documentation tasks with the reviewer fixed. Keep the current route for state changes while investigating the missed case. These are fictional inputs and there is no price evidence.
 
 ## Bring the result back into the project
 

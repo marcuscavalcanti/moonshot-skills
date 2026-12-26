@@ -301,6 +301,45 @@ class Decisions(unittest.TestCase):
             studies.reviews(three)["grouped"]["controls"]["wilson95"][1], 0.15464, 4
         )
 
+    def test_routing_tradeoff(self):
+        rows = csv_rows((EX / "routes.csv").read_bytes())
+        d = studies.cases(rows, CUT, 168, "M-high")
+        c = d["comparisons"]["M-medium"]
+        self.assertIsNone(c["cash_roi"])
+        self.assertEqual(c["paired_by_kind"]["state"]["reference_only"], 1)
+        self.assertEqual(c["paired_by_kind"]["docs"]["both_good"], 2)
+        self.assertEqual(c["quality_pairs"], 4)
+        for name, pair in [
+            ("M-medium", (4, 8, 33700, 7)),
+            ("M-high", (1, 7, 68500, 3)),
+        ]:
+            r = d["flows"][name]["summary"]
+            self.assertEqual(
+                (
+                    r["reported_stalls"],
+                    r["transitions_checked"],
+                    r["tokens"]["known_sum"],
+                    r["failures"]["k"],
+                ),
+                pair,
+            )
+        b = views.build("cases", d, "pt-BR", "Study", "day")
+        html = report.render(b)
+        self.assertIn("33.700", html)
+        self.assertIn("4 de 8", html)
+        self.assertIn("7 de 220", html)
+
+    def test_progress_needs_evidence(self):
+        rows = csv_rows((EX / "routes.csv").read_bytes())
+        for r in rows:
+            r["progress_ref"] = ""
+        d = studies.cases(rows, CUT, 168, "M-high")
+        v = d["flows"]["M-medium"]["summary"]
+        self.assertEqual(
+            (v["progress_coverage"], v["transitions_checked"], v["reported_stalls"]),
+            (0, None, None),
+        )
+
     def test_team_reversal_and_floor(self):
         rows = csv_rows((EX / "teams.csv").read_bytes())
         s = studies.association(rows)
