@@ -1,0 +1,35 @@
+name: checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Measurement and end-to-end reports
+        run: python -m unittest discover -s tests -v
+      - name: Check the design contract
+        run: node --test skills/agent-flow-metrics/assets/kit-design/conferir.test.mjs
+      - name: Validate the distributable
+        run: |
+          python tools/package_skill.py
+          cd dist
+          sha256sum -c SHA256SUMS
+          unzip -q agent-flow-metrics-*.zip
+          python agent-flow-metrics/scripts/flow.py reviews agent-flow-metrics/examples/reviews.jsonl --out check
+          node agent-flow-metrics/assets/kit-design/conferir.mjs check/report.html

@@ -1,0 +1,96 @@
+# Moonshot Skills
+
+[![Checks](https://github.com/marcuscavalcanti/moonshot-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/marcuscavalcanti/moonshot-skills/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/marcuscavalcanti/moonshot-skills)](https://github.com/marcuscavalcanti/moonshot-skills/releases/latest)
+[![License](https://img.shields.io/badge/license-MIT-154bb0)](LICENSE)
+
+**Did a change in your agent workflow help the team deliver better work?**
+
+Agent Flow Metrics is a portable skill for Codex and Claude from [Moonshot Factory](#design-and-privacy). It reads local evidence, checks what the numbers can support and produces a decision brief with a reversible experiment. Ask in your language. Keep the evidence on your machine.
+
+[Download the skill](https://github.com/marcuscavalcanti/moonshot-skills/releases/latest) · [How to use it](docs/how-to.md) · [Measurement method](skills/agent-flow-metrics/references/method.md) · [Inputs](skills/agent-flow-metrics/references/inputs.md) · [Outputs](skills/agent-flow-metrics/references/outputs.md)
+
+## Try the question that motivated it
+
+> Teams using more agent automation seem to ship more each week. Does the pattern hold for teams doing similar work? What should we try next?
+
+In the [synthetic example](skills/agent-flow-metrics/examples/teams.csv), rank correlation is **+0.52** across eight teams and **−1.00** in each of two groups of four. The higher-volume group also uses more automation. A pooled chart hides the reversal. Four teams per group make this a question for the next study, far too little evidence to set policy.
+
+![Synthetic decision brief showing a reversal in the relationship between adoption and delivery within each group](docs/preview.png)
+
+## Install
+
+Requires Python 3.10+ and Node.js 20+ on the machine generating the report. Git is needed for repository scans. The analysis uses only the Python standard library and the included design checker. No API key, hosted database or background collector is required.
+
+Download `agent-flow-metrics-v0.2.0.zip` and `SHA256SUMS` from the [v0.2.0 release](https://github.com/marcuscavalcanti/moonshot-skills/releases/tag/v0.2.0). From your downloads directory, verify the package, then choose the relevant install lines.
+
+```sh
+shasum -a 256 -c SHA256SUMS
+
+# Codex
+mkdir -p "$HOME/.agents/skills"
+unzip -n agent-flow-metrics-v0.2.0.zip -d "$HOME/.agents/skills"
+
+# Claude Code
+mkdir -p "$HOME/.claude/skills"
+unzip -n agent-flow-metrics-v0.2.0.zip -d "$HOME/.claude/skills"
+```
+
+These commands are for **first installation**. For an upgrade, move the existing skill directory to a backup outside the skills root first. Open a new session. Use `$agent-flow-metrics` in Codex or `/agent-flow-metrics` in Claude Code. See [other installation options](docs/how-to.md#installation-options) for plugins and hosted environments.
+
+For Claude Code versions supporting the marketplace shortcut, the plugin can also be installed with the following command.
+
+```text
+/plugin install moonshot-skills --marketplace marcuscavalcanti/moonshot-skills
+```
+
+The plugin form uses `/moonshot-skills:agent-flow-metrics`.
+
+## Run without an assistant
+
+From the root of a clone, run the synthetic example locally.
+
+```sh
+cd skills/agent-flow-metrics
+python3 scripts/flow.py teams examples/teams.csv \
+  --outcome throughput --unit "deliveries per week" \
+  --product "Delivery Engineering" --at 2026-02-01T00:00:00Z \
+  --out ../../reports/example
+```
+
+Open `reports/example/report.html` from the repository root. Each run writes a fresh directory. To reproduce another study, change the input and use a new output path.
+
+## What can you decide?
+
+| Decision | Evidence to supply | Look for |
+| --- | --- | --- |
+| Where do we lack visibility? | Git checkout or path inventory | Candidate controls and gaps in usage evidence |
+| Does exposure track delivery? | One row per team in a fixed period | Rank correlation, segment reversal and coverage |
+| Should we adopt a different workflow? | Matched cases and a cost policy | Discordant outcomes, missing checks, operating cash and investment |
+| Where do attempts go? | Event stream and an independent attempt count | Retries, work after review, parallel time, missing attempts and model routing |
+| Is a second reviewer worth it? | Same version, two decisions, independent labels | Additional diagnoses, new justified blocks and false alarms |
+| Can we recover a prior measurement? | Supported aggregate or HTML export | Reconciled totals and the limits of the source population |
+
+The distinctive part is the chain from **repository signal → observed exposure → delivery → follow-up → use → benefit**. Stop at the last link supported by the data. A correct refusal can be a good decision even when nothing ships. A release can sit unused. A cheaper attempt can increase the total cost of an accepted change.
+
+## Bring the result back into the project
+
+Each study produces `report.html`, `report.md`, `metrics.json`, `brief.json`, `actions.json` and `checker.txt`. The proposal has a test, a stop condition, a quality guardrail and a rollback. A human or another model can review it. The local ledger keeps release, adoption and verified benefit separate. It cannot open an issue, change code or authorize a deployment.
+
+[Walk through a reviewed change](skills/agent-flow-metrics/references/outputs.md#project-review) · [See the example data](skills/agent-flow-metrics/examples)
+
+## Design and privacy
+
+Moonshot Skills is part of Moonshot Factory. Reports use the measured product’s name and the original [design kit](skills/agent-flow-metrics/assets/kit-design/DESIGN.md). The kit and its checker retain their original Portuguese text. The example prompt points to the portable asset directory. The runner has built-in English and Brazilian Portuguese copy. For other languages the assistant localizes a structured brief before rendering.
+
+The scripts process local files. Opening an HTML report may request Barlow from Google Fonts. The browser falls back to system fonts offline. Assistant conversations follow your provider’s data settings. Use opaque identifiers, keep real inputs and outputs out of source control, and share only reviewed aggregates.
+
+## Development
+
+```sh
+python3 -m unittest discover -s tests -v
+node --test skills/agent-flow-metrics/assets/kit-design/conferir.test.mjs
+python3 tools/package_skill.py
+```
+
+The package is built from committed files at HEAD. See [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Changelog](CHANGELOG.md) and the [MIT license](LICENSE).

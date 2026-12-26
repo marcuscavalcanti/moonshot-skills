@@ -1,0 +1,8 @@
+{
+  "days": [{"day":"A","attempts":2,"n":1,"active":40,"after":210}],
+  "rows": [
+    {"day":"A","k":"author","i":1,"dur":15,"reason":"TIMEOUT"},
+    {"day":"A","k":"author","i":2,"dur":25,"reason":"ok"},
+    {"day":"A","k":"review","i":1,"reason":"ACCOUNT_CONFIGURATION"}
+  ]
+}

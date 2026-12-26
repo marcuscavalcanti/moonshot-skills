@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moonshot Factory: visão geral</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&amp;display=swap">
+<style>
+/* moonshot.css: cores, letra e uma classe por componente. Sem biblioteca.
+   Vai inteiro dentro da página. Não edite nem acrescente regra: conferir.mjs compara os dois.
+   Cor nova não entra. Um relatório só usa as variáveis --mf-*. */
+
+:root {
+  color-scheme: light;
+  --mf-pagina: #fefefe;
+  --mf-cartao: #f5f1e9;
+  --mf-texto: #0d111b;
+  --mf-texto-fraco: #4d5059;
+  --mf-fio: #ddd7cb;
+  --mf-trilho: #cfcac0;
+  --mf-esteira: #60626a;
+  --mf-acao: #154bb0;
+  --mf-sobre-acao: #f5f1e9;
+  --mf-verde: #0b5e5b;
+  --mf-verde-cheio: #27a493;
+  --mf-laranja: #a83a0f;
+  --mf-laranja-cheio: #f66129;
+  --mf-cubo-1: #154bb0;
+  --mf-cubo-2: #0e3788;
+  --mf-cubo-3: #7fa3e2;
+  --mf-g-azul: #154bb0;
+  --mf-g-claro: #5f8ad6;
+  --mf-g-grafite: #60626a;
+  --mf-g-laranja: #e8541c;
+  --mf-g-resto: #cfcac0;
+  --mf-letra: Barlow, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+/* Escuro do aparelho. Só na tela: no papel, a página sai sempre clara. */
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --mf-pagina: #0d111b;
+    --mf-cartao: #1b212d;
+    --mf-texto: #f5f1e9;
+    --mf-texto-fraco: #b3b3b4;
+    --mf-fio: #333a48;
+    --mf-trilho: #3d4452;
+    --mf-esteira: #8a8d97;
+    --mf-acao: #8db4f5;
+    --mf-sobre-acao: #0d111b;
+    --mf-verde: #46cbb8;
+    --mf-verde-cheio: #46cbb8;
+    --mf-laranja: #ff7a45;
+    --mf-laranja-cheio: #ff7a45;
+    --mf-cubo-1: #5a8dea;
+    --mf-cubo-2: #3a6ac8;
+    --mf-cubo-3: #bcd1f7;
+    --mf-g-azul: #6f9bea;
+    --mf-g-claro: #3f69bd;
+    --mf-g-grafite: #8a8d97;
+    --mf-g-laranja: #ea622c;
+    --mf-g-resto: #3d4452;
+  }
+}
+/* Escuro escolhido à mão. Tem de ser igual ao de cima: o teste confere. */
+@media screen {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --mf-pagina: #0d111b;
+    --mf-cartao: #1b212d;
+    --mf-texto: #f5f1e9;
+    --mf-texto-fraco: #b3b3b4;
+    --mf-fio: #333a48;
+    --mf-trilho: #3d4452;
+    --mf-esteira: #8a8d97;
+    --mf-acao: #8db4f5;
+    --mf-sobre-acao: #0d111b;
+    --mf-verde: #46cbb8;
+    --mf-verde-cheio: #46cbb8;
+    --mf-laranja: #ff7a45;
+    --mf-laranja-cheio: #ff7a45;
+    --mf-cubo-1: #5a8dea;
+    --mf-cubo-2: #3a6ac8;
+    --mf-cubo-3: #bcd1f7;
+    --mf-g-azul: #6f9bea;
+    --mf-g-claro: #3f69bd;
+    --mf-g-grafite: #8a8d97;
+    --mf-g-laranja: #ea622c;
+    --mf-g-resto: #3d4452;
+  }
+}
+
+/* Base */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 16px; }
+body { margin: 0; background: var(--mf-pagina); color: var(--mf-texto); font: 400 17px/25px var(--mf-letra); overflow-wrap: break-word; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1 { max-width: 760px; font-size: 52px; line-height: 1.08; font-weight: 600; letter-spacing: -.015em; text-wrap: balance; }
+h2 { font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -.008em; text-wrap: balance; }
+h3 { font-size: 20px; line-height: 26px; font-weight: 600; }
+p { text-wrap: pretty; }
+b { font-weight: 600; }
+a { color: var(--mf-acao); text-underline-offset: 3px; }
+a:hover { color: var(--mf-texto); }
+:focus-visible { outline: 3px solid var(--mf-acao); outline-offset: 3px; border-radius: 6px; }
+code, kbd, samp, pre { font: inherit; font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
+button, input, select, textarea { font: inherit; color: inherit; }
+svg { fill: currentColor; }
+.pecas { position: absolute; width: 0; height: 0; overflow: hidden; }
+.i { display: block; flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Página, topo e abas */
+.pagina { max-width: 1184px; margin: 0 auto; padding: 28px 32px 72px; display: flex; flex-direction: column; gap: 56px; }
+.topo { display: flex; flex-direction: column; gap: 12px; }
+.topo-linha { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.produto { display: flex; align-items: center; gap: 11px; font-size: 22px; line-height: 1; font-weight: 600; letter-spacing: -.012em; white-space: nowrap; }
+.produto svg, .produto img { display: block; flex: none; width: 36px; height: 36px; }
+.etiqueta { padding: 4px 12px; border: 1.5px dashed var(--mf-texto-fraco); border-radius: 8px; color: var(--mf-texto-fraco); font-size: 16px; line-height: 22px; font-weight: 500; }
+.abas { display: flex; gap: 28px; overflow-x: auto; border-bottom: 1px solid var(--mf-fio); }
+.abas a { position: relative; display: inline-flex; align-items: center; min-height: 44px; color: var(--mf-texto-fraco); line-height: normal; white-space: nowrap; text-decoration: none; }
+.abas a:hover { color: var(--mf-texto); }
+.abas a:focus-visible { outline-offset: -3px; }
+.abas a[aria-current] { color: var(--mf-texto); font-weight: 600; }
+.abas a[aria-current]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--mf-acao); }
+
+/* Abertura: título, situação e resumo */
+.abertura { display: flex; flex-direction: column; gap: 16px; }
+.situacao { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; line-height: 24px; color: var(--mf-texto-fraco); }
+.luz { display: inline-flex; gap: 8px; align-items: center; font-weight: 500; }
+.luz svg { display: block; flex: none; width: 16px; height: 20px; }
+.luz-vidro { fill: var(--luz, var(--mf-trilho)); stroke: var(--mf-texto); stroke-width: 1.7; }
+.luz-base { fill: var(--mf-pagina); stroke: var(--mf-texto); stroke-width: 1.7; stroke-linejoin: round; }
+.luz.bom { --luz: var(--mf-verde-cheio); }
+.luz.ruim { --luz: var(--mf-laranja-cheio); }
+.resumo { display: flex; flex-direction: column; gap: 8px; max-width: 720px; font-size: 18px; line-height: 27px; }
+
+/* Bloco, cartão e textos de apoio */
+.bloco { display: flex; flex-direction: column; gap: 8px; }
+.bloco-topo { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.bloco > .resumo { margin-bottom: 12px; }
+.bloco-topo p, .apoio, .base { font-size: 16px; line-height: 23px; color: var(--mf-texto-fraco); }
+.cartao { padding: 4px 28px; border-radius: 16px; background: var(--mf-cartao); }
+.cartao.solto { padding: 28px; }
+.item-texto { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 16px; line-height: 23px; color: var(--mf-texto-fraco); }
+.item-texto b { font-size: 19px; line-height: 25px; color: var(--mf-texto); }
+.ir { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; font-weight: 500; }
+
+/* Esteira: as etapas, da primeira à última */
+.esteira { padding: 32px; border-radius: 16px; background: var(--mf-cartao); }
+.esteira ol { position: relative; display: flex; gap: 24px; }
+.esteira ol::before { content: ''; position: absolute; left: 0; right: 0; top: 24px; height: 16px; border-radius: 8px; background: var(--mf-esteira);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='16'%3E%3Cpath d='M0 0h9v16H0z'/%3E%3C/svg%3E") 0 0 repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='16'%3E%3Cpath d='M0 0h9v16H0z'/%3E%3C/svg%3E") 0 0 repeat; }
+.esteira li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.estacao { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; border: 2px solid var(--mf-texto); border-radius: 14px; background: var(--mf-pagina); font-size: 28px; font-weight: 600; }
+.estacao .i { width: 34px; height: 34px; }
+.estacao-texto { display: flex; flex-direction: column; gap: 2px; line-height: 24px; color: var(--mf-texto-fraco); }
+.estacao-texto b { font-size: 20px; line-height: 26px; color: var(--mf-texto); }
+.espera { display: inline-flex; gap: 6px; align-items: center; font-size: 16px; line-height: 24px; font-weight: 500; color: var(--mf-acao); }
+.esteira .espera { margin-top: -12px; }
+
+/* Decisões e botão */
+.decisoes li { display: flex; align-items: center; gap: 12px 20px; padding: 18px 0; border-bottom: 1px solid var(--mf-fio); }
+.decisoes li:last-child { border-bottom: 0; }
+.botao { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border: 2px solid var(--mf-acao); border-radius: 10px; background: var(--mf-acao); color: var(--mf-sobre-acao); font: 600 17px/20px var(--mf-letra); white-space: nowrap; text-decoration: none; cursor: pointer; }
+.botao.vazado { background: transparent; color: var(--mf-acao); }
+.botao:hover { border-color: var(--mf-texto); background: var(--mf-texto); color: var(--mf-pagina); }
+
+/* Estado: sempre ícone e palavra */
+.estado { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; line-height: 22px; font-weight: 500; white-space: nowrap; }
+.bom { color: var(--mf-verde); }
+.medio { color: var(--mf-texto); }
+.ruim { color: var(--mf-laranja); }
+.cedo, .sem-dado { color: var(--mf-texto-fraco); }
+
+/* Item que abre */
+.abre { border-bottom: 1px solid var(--mf-fio); }
+.abre:last-child { border-bottom: 0; }
+.abre > summary { display: flex; align-items: center; gap: 16px; min-height: 44px; padding: 16px 0; list-style: none; cursor: pointer; }
+.abre > summary::-webkit-details-marker { display: none; }
+.seta { color: var(--mf-texto-fraco); }
+.abre[open] > summary .seta { transform: rotate(90deg); }
+.dentro { padding: 0 0 20px; }
+.duas { display: flex; flex-wrap: wrap; gap: 28px; }
+.duas > * { flex: 1 1 320px; min-width: 0; }
+.duas > :first-child { flex-basis: 420px; }
+.pares { display: flex; flex-direction: column; gap: 12px; }
+.pares li { display: flex; justify-content: space-between; gap: 12px; line-height: 24px; }
+.pares li > :last-child:not(:first-child) { flex: none; color: var(--mf-texto-fraco); }
+
+/* Régua: onde está agora (cheio) e onde estava (vazio). Direita é sempre melhor */
+.medida { display: flex; flex-direction: column; gap: 8px; }
+.medida-nome { line-height: 24px; font-weight: 500; }
+.regua { position: relative; display: flex; gap: 3px; height: 26px; padding-top: 9px; }
+.regua i { flex: 1; height: 8px; background: var(--mf-trilho); }
+.regua i:first-child { border-radius: 4px 0 0 4px; background: var(--mf-laranja-cheio); }
+.regua i:last-child { border-radius: 0 4px 4px 0; background: var(--mf-verde-cheio); }
+.regua::before { content: ''; position: absolute; top: 3px; left: calc(var(--antes) * 1% - 4px); width: 8px; height: 20px; border: 2px solid var(--mf-texto); border-radius: 4px; background: var(--mf-pagina); }
+.regua::after { content: ''; position: absolute; top: 0; left: calc(var(--agora) * 1% - 3px); width: 6px; height: 26px; border-radius: 3px; background: var(--mf-texto); outline: 2px solid var(--mf-cartao); }
+.regua:not([style*='--antes'])::before, .regua:not([style*='--agora'])::after { display: none; }
+
+/* Mostrador: quanto do limite já foi. O laranja começa no teto */
+.mostradores { display: flex; flex-wrap: wrap; gap: 32px; }
+.mostrador { --teto: 100; --fim: 100; flex: 1 1 260px; display: flex; align-items: center; gap: 18px; }
+.mostrador > svg { display: block; flex: none; width: 116px; height: 116px; }
+.mostrador-texto { display: flex; flex-direction: column; gap: 2px; font-size: 16px; line-height: 22px; color: var(--mf-texto-fraco); }
+.mostrador-texto b { font-size: 30px; line-height: 34px; color: var(--mf-texto); }
+.mostrador-nome { font-size: 17px; line-height: 23px; font-weight: 500; color: var(--mf-texto); }
+.mo-face { fill: var(--mf-pagina); stroke: var(--mf-texto); stroke-width: 4; }
+.mo-teto { fill: none; stroke: var(--mf-laranja-cheio); stroke-width: 12; stroke-dasharray: calc((1 - var(--teto) / var(--fim)) * 270px) 360px; transform: rotate(calc(var(--teto) / var(--fim) * 270deg + 135deg)); transform-origin: 60px 60px; }
+.mo-riscos { fill: none; stroke: var(--mf-texto); stroke-width: 2.4; stroke-linecap: round; }
+.mo-ponteiro { fill: none; stroke: var(--mf-texto); stroke-width: 4.5; stroke-linecap: round; transform: rotate(calc(min(var(--v), var(--fim)) / var(--fim) * 270deg - 135deg)); transform-origin: 60px 60px; }
+.mo-eixo { fill: var(--mf-acao); stroke: var(--mf-texto); stroke-width: 2.5; }
+
+/* Trilho: andamento simples, em lista */
+.trilho { height: 10px; margin: 8px 0; border-radius: 5px; background: var(--mf-trilho); overflow: hidden; }
+.trilho::before { content: ''; display: block; width: calc(var(--v) * 1%); height: 100%; border-radius: 5px; background: var(--mf-acao); }
+
+/* Números */
+.numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap: 1px; overflow: hidden; border-radius: 16px; background: var(--mf-cartao); }
+.numeros:has(> :nth-child(4):last-child) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
+.numero { display: flex; flex-direction: column; gap: 6px; padding: 20px 28px; outline: 1px solid var(--mf-fio); font-size: 16px; line-height: 23px; color: var(--mf-texto-fraco); }
+.numero h3 { font-size: 17px; line-height: 23px; font-weight: 500; color: var(--mf-texto); }
+.numero-valor { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 2px 12px; min-height: 34px; }
+.numero-valor b { font-size: 30px; line-height: 34px; color: var(--mf-texto); }
+
+/* Lista simples, fatos, aviso e vazio */
+.lista li { padding: 14px 0; border-bottom: 1px solid var(--mf-fio); }
+.lista li:last-child { border-bottom: 0; }
+.linha { display: flex; justify-content: space-between; gap: 12px; }
+.fatos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 24px; }
+.fatos dt { font-size: 16px; line-height: 22px; color: var(--mf-texto-fraco); }
+.fatos dd { font-weight: 500; }
+.aviso { display: flex; gap: 12px; padding: 14px 20px; border: 2px solid var(--mf-texto); border-radius: 16px; }
+.aviso .i { margin-top: 3px; }
+.vazio { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 28px; border: 1.5px dashed var(--mf-texto-fraco); border-radius: 16px; }
+
+/* Tabela */
+.tabela { width: 100%; border-collapse: separate; border-spacing: 0; }
+.tabela th, .tabela td { padding: 14px 20px 14px 0; border-bottom: 1px solid var(--mf-fio); vertical-align: top; text-align: left; }
+.tabela thead th { font-size: 16px; line-height: 22px; font-weight: 500; color: var(--mf-texto-fraco); }
+.tabela tbody th { font-weight: 600; }
+.tabela tbody tr:last-child > * { border-bottom: 0; }
+.tabela .estado { line-height: 25px; vertical-align: bottom; }
+.tabela .num { padding-right: 32px; text-align: right; font-variant-numeric: tabular-nums; }
+.tabela tr > :last-child { padding-right: 0; }
+
+/* Gráficos. A cor diz quem é, nunca a ordem */
+.s-azul { background: var(--mf-g-azul); }
+.s-claro { background: var(--mf-g-claro); }
+.s-grafite { background: var(--mf-g-grafite); }
+.s-laranja { background: var(--mf-g-laranja); }
+.s-resto { background: var(--mf-g-resto); }
+.grafico { display: flex; flex-direction: column; gap: 16px; }
+.legenda { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.legenda span { display: inline-flex; align-items: center; gap: 8px; }
+.chave { flex: none; display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
+.chave.teto { width: 0; border-radius: 0; border-left: 1.5px dashed var(--mf-texto-fraco); height: 18px; }
+.barras li { display: grid; grid-template-columns: minmax(104px, 34%) minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 36px; }
+.barras b { min-width: 72px; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.barra { position: relative; display: block; height: 18px; }
+.barra i { position: absolute; left: 0; top: 2px; width: calc(var(--v) * 1%); min-width: 2px; height: 14px; border-radius: 0 4px 4px 0; }
+.barras[style*='--teto'] .barra::after { content: ''; position: absolute; left: calc(var(--teto) * 1%); top: -9px; bottom: -9px; border-left: 1.5px dashed var(--mf-texto-fraco); }
+.colunas { display: flex; }
+.colunas li { flex: 1 1 0; min-width: 0; text-align: center; font-size: 16px; line-height: 22px; color: var(--mf-texto-fraco); }
+.pilha { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; height: 180px; padding: 0 2px; margin-bottom: 6px; border-bottom: 1px solid var(--mf-fio); }
+.pilha b { font-weight: 500; color: var(--mf-texto); }
+.pilha i { display: block; flex: none; width: min(100%, 24px); height: calc(var(--v) * 1.5px); min-height: 2px; }
+.pilha i:first-of-type { border-radius: 4px 4px 0 0; }
+.faixa { display: flex; gap: 2px; height: 34px; }
+.faixa i { flex: var(--v) 1 0; min-width: 3px; border-radius: 3px; }
+.faixa i:first-child { border-radius: 8px 3px 3px 8px; }
+.faixa i:last-child { border-radius: 3px 8px 8px 3px; }
+.faixa i:only-child { border-radius: 8px; }
+.partes li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 8px; padding: 12px 0; border-bottom: 1px solid var(--mf-fio); }
+.partes li:last-child { border-bottom: 0; padding-bottom: 0; }
+.partes b { font-variant-numeric: tabular-nums; }
+.partes .apoio { grid-column: 2 / -1; }
+.barras li:hover, .colunas li:hover .pilha { background: var(--mf-fio); }
+.dica { position: fixed; z-index: 9; left: 0; top: 0; max-width: 320px; padding: 8px 12px; border-radius: 10px; background: var(--mf-texto); color: var(--mf-pagina); font-size: 16px; line-height: 22px; white-space: pre-line; pointer-events: none; visibility: hidden; }
+.dica.ligada { visibility: visible; }
+
+.rodape { display: flex; flex-direction: column; gap: 8px; padding-top: 20px; border-top: 1px solid var(--mf-fio); font-size: 16px; line-height: 23px; color: var(--mf-texto-fraco); }
+
+/* Celular */
+@media (max-width: 640px) {
+  h1 { font-size: 34px; }
+  .pagina { padding: 20px 20px 48px; gap: 40px; }
+  .topo { gap: 8px; }
+  .produto { gap: 10px; font-size: 20px; }
+  .produto svg, .produto img { width: 32px; height: 32px; }
+  .abas { justify-content: space-between; gap: 8px; }
+  .abas a { font-size: 16px; }
+  .cartao { padding: 4px 20px; }
+  .cartao.solto, .vazio { padding: 20px; }
+  .esteira { padding: 0; background: none; }
+  .esteira ol { flex-direction: column; gap: 8px; }
+  .esteira ol::before { left: 19px; right: auto; top: 30px; bottom: 30px; width: 14px; height: auto; border-radius: 0;
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M0 0h14v7H0z'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M0 0h14v7H0z'/%3E%3C/svg%3E"); }
+  .esteira li { position: relative; flex: none; flex-direction: row; align-items: center; gap: 16px; padding: 10px 0; }
+  .estacao { width: 52px; height: 52px; border-radius: 12px; font-size: 20px; }
+  .estacao .i { width: 28px; height: 28px; }
+  .estacao-texto { flex: 1; gap: 1px; line-height: 23px; }
+  .estacao-texto b { font-size: 19px; line-height: 24px; }
+  .esteira .espera { margin-top: 0; }
+  .decisoes li { flex-wrap: wrap; }
+  .decisoes .item-texto { flex-basis: 100%; }
+  .duas > *, .duas > :first-child, .mostrador { flex-basis: 100%; }
+  .mostradores { gap: 24px; }
+  .mostrador > svg { width: 96px; height: 96px; }
+  .numero { padding: 20px; }
+  .tabela thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tabela, .tabela tbody, .tabela tr, .tabela tbody th, .tabela td { display: block; }
+  .tabela tbody tr { padding: 14px 0; border-bottom: 1px solid var(--mf-fio); }
+  .tabela tbody tr:last-child { border-bottom: 0; }
+  .tabela tbody th, .tabela td { padding: 1px 0; border: 0; }
+  .tabela td.num { text-align: left; }
+  .tabela td[data-r]::before { content: attr(data-r) ': '; color: var(--mf-texto-fraco); }
+  .barras li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 6px 0; }
+  .barras li > :first-child { grid-column: 1 / -1; }
+  .colunas li:nth-last-child(n+8):nth-child(even) > span:last-child, .colunas li:nth-last-child(n+8) ~ li:nth-child(even) > span:last-child { visibility: hidden; }
+}
+
+/* Papel */
+@media print {
+  * { font-optical-sizing: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pagina { max-width: none; padding: 0; gap: 32px; }
+  .abas, .dica { display: none; }
+  .abre, .numero, .mostrador, .grafico, .aviso, .decisoes li, .tabela tr { break-inside: avoid; }
+  h2, .bloco-topo, .resumo { break-after: avoid; }
+}
+</style>
+</head>
+<body>
+<!-- PEÇAS: os ícones e o mostrador. Ficam em toda página. Ícone novo entra aqui, no mesmo traço. -->
+<svg class="pecas" aria-hidden="true">
+<symbol id="i-bom" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-medio" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-ruim" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+<symbol id="i-cedo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke-dasharray="3.2 3.4"/><path d="M12 8v4.3l2.8 1.8"/></symbol>
+<symbol id="i-sem-dado" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/></symbol>
+<symbol id="i-seta" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5"/></symbol>
+<symbol id="i-gente" viewBox="0 0 24 24"><circle cx="12" cy="7.8" r="4"/><path d="M4.5 20.5c.6-4.6 3.6-7 7.5-7s6.9 2.4 7.5 7"/></symbol>
+<symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.2V12l3.2 2"/></symbol>
+<symbol id="i-ler" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="M15.6 15.6l5 5M7.8 9.2h5.4M7.8 12h3.6"/></symbol>
+<symbol id="i-fazer" viewBox="0 0 24 24"><path d="M12 2.5v3M12 5.5L5.4 8.2 3.6 12.5l1.8 3.8M12 5.5l6.6 2.7 1.8 4.3-1.8 3.8"/><path d="M12 11l4 2.3v4.9l-4 2.3-4-2.3v-4.9zM8 13.3l4 2.3 4-2.3M12 15.6v4.9"/></symbol>
+<symbol id="i-provar" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.8"/><path d="M10 2.5h4M12 2.5v3.2M12 13.5l3.4-3.4M18 6.4l1.6 1.6"/></symbol>
+<symbol id="i-entregar" viewBox="0 0 24 24"><path d="M12 3.2l8.2 4.5v8.8L12 21l-8.2-4.5V7.7zM3.8 7.7L12 12.2l8.2-4.5M12 12.2V21M7.8 5.5l8.2 4.5"/></symbol>
+<symbol id="i-luz" viewBox="0 0 16 20"><path class="luz-vidro" d="M3.8 13.6V6.2a4.2 4.2 0 0 1 8.4 0V13.6z"/><path class="luz-base" d="M1.6 14.2h12.8v4.2H1.6z"/></symbol>
+<symbol id="mostrador" viewBox="0 0 120 120"><circle class="mo-face" cx="60" cy="60" r="54"/><circle class="mo-teto" cx="60" cy="60" r="41" pathLength="360"/><path class="mo-riscos" d="M26.8 93.2L33.8 86.2M15.3 74.5L21 72.7M13.6 52.6L19.5 53.6M22 32.4L26.8 35.9M38.7 18.1L41.4 23.5M60 13V23M81.3 18.1L78.6 23.5M98 32.4L93.2 35.9M106.4 52.6L100.5 53.6M104.7 74.5L99 72.7M93.2 93.2L86.2 86.2"/><path class="mo-ponteiro" d="M60 69V24"/><circle class="mo-eixo" cx="60" cy="60" r="5.5"/></symbol>
+</svg>
+
+<!-- RELATÓRIO: começo. Troque daqui até "RELATÓRIO: fim". O resto do arquivo não muda. -->
+<div class="pagina" id="inicio">
+
+<header class="topo">
+  <div class="topo-linha">
+    <!-- PRODUTO: troque o símbolo e o nome. O símbolo abaixo é da Moonshot Factory e só vale com o nome dela.
+         Seu produto não tem símbolo? Apague o <svg> e deixe só o nome. -->
+    <div class="produto"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M27.4 1.5h9.2v7H27.4z" fill="currentColor"/><path d="M32 2V12M32 11L17.5 16.2L5.6 29.8L13 44M32 11L46.5 16.2L58.4 29.8L51 44" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M16.1 34.45L31.45 43.32L31.45 61.05L16.1 52.18Z" fill="var(--mf-cubo-1)"/><path d="M47.9 34.45L47.9 52.18L32.55 61.05L32.55 43.32Z" fill="var(--mf-cubo-2)"/><path d="M32 24.64L47.35 33.5L32 42.36L16.65 33.5Z" fill="var(--mf-cubo-3)"/></svg><span>Moonshot Factory</span></div>
+    <span class="etiqueta">Dados de exemplo</span>
+  </div>
+  <nav class="abas" aria-label="Partes">
+    <a href="#inicio" aria-current="page">Visão geral</a>
+    <a href="#projetos">Projetos</a>
+    <a href="#metricas">Métricas</a>
+    <a href="#modelos">Modelos</a>
+    <a href="#regras">Regras</a>
+  </nav>
+</header>
+
+<section class="abertura">
+  <h1>A linha anda. Duas decisões esperam você.</h1>
+  <p class="situacao"><span class="luz bom"><svg aria-hidden="true"><use href="#i-luz"/></svg>No ar, sem falha.</span><span>Atualizado há 12&nbsp;s.</span></p>
+</section>
+
+<section class="esteira" aria-label="Etapas">
+  <ol>
+    <li><span class="estacao"><svg class="i" aria-hidden="true"><use href="#i-ler"/></svg></span><span class="estacao-texto"><b>Ler</b><span>3 ideias</span></span><span class="espera"><svg class="i" aria-hidden="true"><use href="#i-gente"/></svg>1 espera você</span></li>
+    <li><span class="estacao"><svg class="i" aria-hidden="true"><use href="#i-fazer"/></svg></span><span class="estacao-texto"><b>Fazer</b><span>5 peças</span></span></li>
+    <li><span class="estacao"><svg class="i" aria-hidden="true"><use href="#i-provar"/></svg></span><span class="estacao-texto"><b>Provar</b><span>2 peças</span></span></li>
+    <li><span class="estacao"><svg class="i" aria-hidden="true"><use href="#i-entregar"/></svg></span><span class="estacao-texto"><b>Entregar</b><span>1 pronta</span></span><span class="espera"><svg class="i" aria-hidden="true"><use href="#i-gente"/></svg>1 espera você</span></li>
+  </ol>
+</section>
+
+<section class="bloco">
+  <h2>Espera você</h2>
+  <div class="cartao"><ul class="decisoes">
+    <li><span class="item-texto"><b>Aprovar a proposta da Agenda da Clínica</b><span>Seis peças, a primeira de risco baixo. Espera há 2&nbsp;h.</span></span><a class="botao" href="#agenda">Decidir</a></li>
+    <li><span class="item-texto"><b>Pôr no ar a versão 4 do Frete Simples</b><span>Passou em todas as provas. Espera há 20&nbsp;min.</span></span><a class="botao" href="#frete">Decidir</a></li>
+  </ul></div>
+</section>
+
+<section class="bloco" id="projetos">
+  <h2>Projetos</h2>
+  <div class="cartao">
+    <details class="abre" id="frete" open>
+      <summary><span class="item-texto"><b>Frete Simples</b><span>Calcula o frete de lojas pequenas. 11 peças entregues, 2 na linha.</span></span><span class="estado bom"><svg class="i" aria-hidden="true"><use href="#i-bom"/></svg>Bom</span><svg class="i seta" aria-hidden="true"><use href="#i-seta"/></svg></summary>
+      <div class="dentro"><div class="duas">
+        <ul class="pares">
+          <li><span>Peça 12. Aviso por e-mail</span><span>Provar</span></li>
+          <li><span>Peça 13. Preço por região</span><span>Fazer</span></li>
+          <li><span>Peça 11. Histórico de pedidos</span><span>Entregue</span></li>
+        </ul>
+        <div class="medida"><span class="medida-nome">Certo de primeira: 8 de 11</span><div class="regua" role="img" aria-label="Régua: agora em 74 de 100, antes em 52. Direita é melhor." style="--agora:74;--antes:52"><i></i><i></i><i></i></div></div>
+      </div></div>
+    </details>
+    <details class="abre" id="agenda">
+      <summary><span class="item-texto"><b>Agenda da Clínica</b><span>Marca consulta por mensagem. Proposta pronta, nada construído.</span></span><span class="estado cedo"><svg class="i" aria-hidden="true"><use href="#i-cedo"/></svg>Cedo demais</span><svg class="i seta" aria-hidden="true"><use href="#i-seta"/></svg></summary>
+      <div class="dentro"><p class="apoio">Seis peças propostas. A primeira é a tela de horários.</p></div>
+    </details>
+    <details class="abre" id="receitas">
+      <summary><span class="item-texto"><b>Caderno de Receitas</b><span>Guarda receita a partir de foto. 4 peças entregues, 2 voltaram.</span></span><span class="estado ruim"><svg class="i" aria-hidden="true"><use href="#i-ruim"/></svg>Ruim</span><svg class="i seta" aria-hidden="true"><use href="#i-seta"/></svg></summary>
+      <div class="dentro"><p class="apoio">As duas voltas foram na leitura da foto. O próximo passo é um teste com fotos ruins.</p></div>
+    </details>
+  </div>
+</section>
+
+<section class="bloco">
+  <div class="bloco-topo"><h2>Limites</h2><p>O laranja é o teto. Chegou nele, nada novo começa.</p></div>
+  <div class="mostradores">
+    <div class="mostrador" style="--v:62;--teto:85"><svg role="img" aria-label="62%, teto em 85%"><use href="#mostrador"/></svg><div class="mostrador-texto"><b>62%</b><span class="mostrador-nome">Cota da semana</span><span>Teto 85%. Renova na quarta.</span></div></div>
+    <div class="mostrador" style="--v:41;--teto:75"><svg role="img" aria-label="41%, teto em 75%"><use href="#mostrador"/></svg><div class="mostrador-texto"><b>41%</b><span class="mostrador-nome">Carga da máquina</span><span>Teto 75%. Medida agora.</span></div></div>
+    <div class="mostrador" style="--v:18;--teto:30;--fim:40"><svg role="img" aria-label="18%, teto em 30%"><use href="#mostrador"/></svg><div class="mostrador-texto"><b>18%</b><span class="mostrador-nome">Trabalho perdido</span><span>Teto 30%. Últimos 7 dias.</span></div></div>
+  </div>
+</section>
+
+<section class="bloco" id="metricas">
+  <div class="bloco-topo"><h2>Métricas</h2><p class="base">Base: 15 peças entregues, de 6 a 19 de março.</p></div>
+  <div class="resumo"><p>A fábrica entregou <b>15 peças</b> em 2 projetos. <b>Cinco voltaram para conserto.</b></p><p>O que mais segura uma peça é a espera por uma pessoa: 9&nbsp;h de 20&nbsp;h.</p></div>
+  <div class="numeros">
+    <div class="numero"><h3>Peças entregues</h3><div class="numero-valor"><b>15</b></div><p>11 no Frete Simples e 4 no Caderno de Receitas.</p></div>
+    <div class="numero"><h3>Certo de primeira</h3><div class="numero-valor"><b>67%</b><span class="estado medio"><svg class="i" aria-hidden="true"><use href="#i-medio"/></svg>Médio</span></div><div class="regua" role="img" aria-label="Régua: agora em 56 de 100, antes em 39. Direita é melhor." style="--agora:56;--antes:39"><i></i><i></i><i></i></div><p>10 de 15 peças. Antes, 7 de 13. Bom é 75% ou mais.</p></div>
+    <div class="numero"><h3>Do pedido à entrega</h3><div class="numero-valor"><b>26&nbsp;min</b><span class="estado bom"><svg class="i" aria-hidden="true"><use href="#i-bom"/></svg>Bom</span></div><p>Metade das peças levou até isso. A mais lenta levou 3&nbsp;h.</p></div>
+    <div class="numero"><h3>Espera por uma pessoa</h3><div class="numero-valor"><b>9&nbsp;h</b><span class="estado ruim"><svg class="i" aria-hidden="true"><use href="#i-ruim"/></svg>Ruim</span></div><p>Soma das 15 peças. A meta é 4&nbsp;h.</p></div>
+    <div class="numero"><h3>Falhas depois de entrar</h3><div class="numero-valor"><b>0 em 3</b><span class="estado cedo"><svg class="i" aria-hidden="true"><use href="#i-cedo"/></svg>Cedo demais</span></div><p>Só 3 de 15 peças foram conferidas depois.</p></div>
+    <div class="numero"><h3>Custo por peça</h3><div class="numero-valor"><span class="estado sem-dado"><svg class="i" aria-hidden="true"><use href="#i-sem-dado"/></svg>Sem dado</span></div><p>O registro de custo começa em abril.</p></div>
+  </div>
+</section>
+
+<section class="bloco">
+  <div class="bloco-topo"><h2>Para onde vai o tempo</h2><p class="base">Base: 20&nbsp;h somadas, em 15 peças.</p></div>
+  <div class="cartao solto"><figure class="grafico">
+    <div class="faixa" role="img" aria-label="Espera por uma pessoa: 45%. Agente trabalhando: 35%. Espera por limite: 10%. Programa conferindo: 10%."><i class="s-azul" style="--v:45" data-dica="Espera por uma pessoa: 9&nbsp;h de 20&nbsp;h"></i><i class="s-grafite" style="--v:35" data-dica="Agente trabalhando: 7&nbsp;h de 20&nbsp;h"></i><i class="s-laranja" style="--v:10" data-dica="Espera por limite: 2&nbsp;h de 20&nbsp;h"></i><i class="s-claro" style="--v:10" data-dica="Programa conferindo: 2&nbsp;h de 20&nbsp;h"></i></div>
+    <ul class="partes">
+      <li><i class="chave s-azul"></i><span>Espera por uma pessoa</span><b>45%</b><span class="apoio">9&nbsp;h de 20&nbsp;h. Uma peça sozinha esperou 5&nbsp;h.</span></li>
+      <li><i class="chave s-grafite"></i><span>Agente trabalhando</span><b>35%</b><span class="apoio">7&nbsp;h de 20&nbsp;h.</span></li>
+      <li><i class="chave s-laranja"></i><span>Espera por limite</span><b>10%</b><span class="apoio">2&nbsp;h de 20&nbsp;h. Tudo por máquina ocupada.</span></li>
+      <li><i class="chave s-claro"></i><span>Programa conferindo</span><b>10%</b><span class="apoio">2&nbsp;h de 20&nbsp;h.</span></li>
+    </ul>
+  </figure></div>
+</section>
+
+<section class="bloco">
+  <div class="bloco-topo"><h2>Peças por dia</h2><p class="base">Base: 15 entregas e 5 voltas, de 6 a 19 de março.</p></div>
+  <div class="cartao solto"><figure class="grafico">
+    <div class="legenda"><span><i class="chave s-claro"></i>Entregue</span><span><i class="chave s-resto"></i>Voltou para conserto</span></div>
+    <ol class="colunas">
+      <li tabindex="0" data-dica="6 de março: 1 entregue, 0 voltaram"><span class="pilha"><b>1</b><i class="s-claro" style="--v:20"></i></span><span>6</span></li>
+      <li tabindex="0" data-dica="7 de março: 0 entregues, 0 voltaram"><span class="pilha"></span><span>7</span></li>
+      <li tabindex="0" data-dica="8 de março: 0 entregues, 0 voltaram"><span class="pilha"></span><span>8</span></li>
+      <li tabindex="0" data-dica="9 de março: 2 entregues, 1 voltou"><span class="pilha"><b>3</b><i class="s-resto" style="--v:20"></i><i class="s-claro" style="--v:40"></i></span><span>9</span></li>
+      <li tabindex="0" data-dica="10 de março: 1 entregue, 0 voltaram"><span class="pilha"><b>1</b><i class="s-claro" style="--v:20"></i></span><span>10</span></li>
+      <li tabindex="0" data-dica="11 de março: 1 entregue, 0 voltaram"><span class="pilha"><b>1</b><i class="s-claro" style="--v:20"></i></span><span>11</span></li>
+      <li tabindex="0" data-dica="12 de março: 0 entregues, 0 voltaram"><span class="pilha"></span><span>12</span></li>
+      <li tabindex="0" data-dica="13 de março: 2 entregues, 1 voltou"><span class="pilha"><b>3</b><i class="s-resto" style="--v:20"></i><i class="s-claro" style="--v:40"></i></span><span>13</span></li>
+      <li tabindex="0" data-dica="14 de março: 0 entregues, 0 voltaram"><span class="pilha"></span><span>14</span></li>
+      <li tabindex="0" data-dica="15 de março: 0 entregues, 0 voltaram"><span class="pilha"></span><span>15</span></li>
+      <li tabindex="0" data-dica="16 de março: 3 entregues, 2 voltaram"><span class="pilha"><b>5</b><i class="s-resto" style="--v:40"></i><i class="s-claro" style="--v:60"></i></span><span>16</span></li>
+      <li tabindex="0" data-dica="17 de março: 2 entregues, 0 voltaram"><span class="pilha"><b>2</b><i class="s-claro" style="--v:40"></i></span><span>17</span></li>
+      <li tabindex="0" data-dica="18 de março: 1 entregue, 0 voltaram"><span class="pilha"><b>1</b><i class="s-claro" style="--v:20"></i></span><span>18</span></li>
+      <li tabindex="0" data-dica="19 de março: 2 entregues, 1 voltou"><span class="pilha"><b>3</b><i class="s-resto" style="--v:20"></i><i class="s-claro" style="--v:40"></i></span><span>19</span></li>
+    </ol>
+  </figure></div>
+  <div class="cartao"><details class="abre"><summary><span class="item-texto"><b>Ver em tabela</b></span><svg class="i seta" aria-hidden="true"><use href="#i-seta"/></svg></summary><div class="dentro"><table class="tabela"><thead><tr><th scope="col">Dia</th><th scope="col" class="num">Entregues</th><th scope="col" class="num">Voltaram</th></tr></thead><tbody>
+    <tr><th scope="row">6 de março</th><td class="num" data-r="Entregues">1</td><td class="num" data-r="Voltaram">0</td></tr>
+    <tr><th scope="row">7 de março</th><td class="num" data-r="Entregues">0</td><td class="num" data-r="Voltaram">0</td></tr>
+    <tr><th scope="row">8 de março</th><td class="num" data-r="Entregues">0</td><td class="num" data-r="Voltaram">0</td></tr>
+    <tr><th scope="row">9 de março</th><td class="num" data-r="Entregues">2</td><td class="num" data-r="Voltaram">1</td></tr>
+    <tr><th scope="row">10 de março</th><td class="num" data-r="Entregues">1</td><td class="num" data-r="Voltaram">0</td></tr>
+    <tr><th scope="row">11 de março</th><td class="num" data-r="Entregues">1</td><td class="num" data-r="Voltaram">0</td></tr>
+    <tr><th scope="row">12 de março</th><td class="num" data-r="Entregues">0</td><td class="num" data-r="Voltaram">0</td></tr>
+    <tr><th scope="row">13 de março</th><td class="num" data-r="Entregues">2</td><td class="num" data-r="Voltaram">1</td></tr>
+    <tr><th scope="row">14 de março</th><td class="num" data-r="Entregues">0</td><td class="num" data-r="Voltaram">0</td></tr>
+    <tr><th scope="row">15 de março</th><td class="num" data-r="Entregues">0</td><td class="num" data-r="Voltaram">0</td></tr>
+    <tr><th scope="row">16 de março</th><td class="num" data-r="Entregues">3</td><td class="num" data-r="Voltaram">2</td></tr>
+    <tr><th scope="row">17 de março</th><td class="num" data-r="Entregues">2</td><td class="num" data-r="Voltaram">0</td></tr>
+    <tr><th scope="row">18 de março</th><td class="num" data-r="Entregues">1</td><td class="num" data-r="Voltaram">0</td></tr>
+    <tr><th scope="row">19 de março</th><td class="num" data-r="Entregues">2</td><td class="num" data-r="Voltaram">1</td></tr>
+  </tbody></table></div></details></div>
+</section>
+
+<section class="bloco">
+  <div class="bloco-topo"><h2>Tempo em cada etapa</h2><p class="base">Base: 15 peças. Metade levou até este tempo.</p></div>
+  <div class="cartao solto"><figure class="grafico">
+    <div class="legenda"><span><i class="chave s-azul"></i>Dentro do teto</span><span><i class="chave s-laranja"></i>Passou do teto</span><span><i class="chave teto"></i>Teto: 10&nbsp;min</span></div>
+    <ul class="barras" style="--teto:80">
+      <li tabindex="0" data-dica="Ler: 4&nbsp;min, teto de 10&nbsp;min"><span>Ler</span><span class="barra"><i class="s-azul" style="--v:32"></i></span><b>4&nbsp;min</b></li>
+      <li tabindex="0" data-dica="Fazer: 9&nbsp;min, teto de 10&nbsp;min"><span>Fazer</span><span class="barra"><i class="s-azul" style="--v:72"></i></span><b>9&nbsp;min</b></li>
+      <li tabindex="0" data-dica="Provar: 11&nbsp;min, passou do teto de 10&nbsp;min"><span>Provar</span><span class="barra"><i class="s-laranja" style="--v:88"></i></span><b>11&nbsp;min</b></li>
+      <li tabindex="0" data-dica="Entregar: 2&nbsp;min, teto de 10&nbsp;min"><span>Entregar</span><span class="barra"><i class="s-azul" style="--v:16"></i></span><b>2&nbsp;min</b></li>
+    </ul>
+  </figure></div>
+</section>
+
+<section class="bloco" id="modelos">
+  <div class="bloco-topo"><h2>Modelos</h2><p class="base">Base: 15 peças escritas e 22 leituras.</p></div>
+  <div class="cartao"><table class="tabela">
+    <thead><tr><th scope="col">Modelo</th><th scope="col">O que faz</th><th scope="col" class="num">Vezes</th><th scope="col" class="num">Certo de primeira</th><th scope="col">Nota</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Modelo A</th><td data-r="O que faz">Escreve o código</td><td class="num" data-r="Vezes">10</td><td class="num" data-r="Certo de primeira">7 de 10</td><td data-r="Nota"><span class="estado medio"><svg class="i" aria-hidden="true"><use href="#i-medio"/></svg>Médio</span></td></tr>
+      <tr><th scope="row">Modelo B</th><td data-r="O que faz">Escreve quando o A está sem cota</td><td class="num" data-r="Vezes">5</td><td class="num" data-r="Certo de primeira">3 de 5</td><td data-r="Nota"><span class="estado cedo"><svg class="i" aria-hidden="true"><use href="#i-cedo"/></svg>Cedo demais</span></td></tr>
+      <tr><th scope="row">Modelo C</th><td data-r="O que faz">Lê e aponta defeito</td><td class="num" data-r="Vezes">22</td><td class="num" data-r="Certo de primeira">Não se aplica</td><td data-r="Nota"><span class="estado sem-dado"><svg class="i" aria-hidden="true"><use href="#i-sem-dado"/></svg>Sem dado</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="cartao"><ul class="lista">
+    <li><p class="linha"><b>Modelo A</b><span>62% da semana</span></p><div class="trilho" role="img" aria-label="62% da cota da semana" style="--v:62"></div><p class="apoio">Teto 85%. Renova na quarta.</p></li>
+    <li><p class="linha"><b>Modelo B</b><span>23% da semana</span></p><div class="trilho" role="img" aria-label="23% da cota da semana" style="--v:23"></div><p class="apoio">Teto 85%. Renova na sexta.</p></li>
+  </ul></div>
+</section>
+
+<section class="bloco" id="regras">
+  <div class="bloco-topo"><h2>Regras</h2><p>O que vale para todas as peças.</p></div>
+  <p class="aviso"><svg class="i" aria-hidden="true"><use href="#i-relogio"/></svg><span>Carga da máquina: sem leitura das 3h às 5h. Vale a de 2h58.</span></p>
+  <div class="cartao solto"><dl class="fatos">
+    <div><dt>Quem aprova a proposta</dt><dd>Uma pessoa</dd></div>
+    <div><dt>Quem aprova o código</dt><dd>Outro agente, nunca quem escreveu</dd></div>
+    <div><dt>Leituras antes de chamar alguém</dt><dd>3</dd></div>
+    <div><dt>Tempo máximo por peça</dt><dd>60&nbsp;min</dd></div>
+  </dl></div>
+  <div class="vazio"><h3>Ainda não há custo em dinheiro</h3><p class="apoio">O registro começa em 1º de abril. Até lá, a conta é em tempo.</p><a class="ir" href="#metricas">Ver as métricas</a></div>
+  <p><a class="botao vazado" href="#inicio">Voltar ao começo</a></p>
+</section>
+
+<footer class="rodape"><p>Dados inventados, só para mostrar o estilo.</p><p>Num relatório de verdade, aqui vai a origem do dado, a hora da leitura e o que ficou fora da conta.</p></footer>
+
+</div>
+<!-- RELATÓRIO: fim -->
+
+<div class="dica" id="dica" role="status"></div>
+<script>
+// Dica ao apontar ou focar, item que abre pelo endereço e tudo aberto no papel. Não muda.
+(() => {
+  const dica = document.getElementById('dica');
+  const some = () => dica.classList.remove('ligada');
+  const mostra = (alvo, x, y) => {
+    dica.textContent = alvo.dataset.dica; dica.classList.add('ligada');
+    const r = dica.getBoundingClientRect();
+    dica.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, x - r.width / 2)) + 'px';
+    dica.style.top = (y - r.height - 12 < 8 ? y + 18 : y - r.height - 12) + 'px';
+  };
+  addEventListener('pointermove', (e) => { const a = e.target.closest?.('[data-dica]'); a ? mostra(a, e.clientX, e.clientY) : some(); });
+  addEventListener('focusin', (e) => { const a = e.target.closest('[data-dica]'); if (a) { const r = a.getBoundingClientRect(); mostra(a, r.left + r.width / 2, r.top); } });
+  addEventListener('focusout', some); addEventListener('scroll', some, { passive: true });
+  const abre = () => { const d = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (d && d.tagName === 'DETAILS') d.open = true; };
+  addEventListener('hashchange', abre); abre();
+  let abertos = []; addEventListener('beforeprint', () => { abertos = [...document.querySelectorAll('details:not([open])')]; abertos.forEach((d) => { d.open = true; }); });
+  addEventListener('afterprint', () => abertos.forEach((d) => { d.open = false; }));
+})();
+</script>
+</body>
+</html>

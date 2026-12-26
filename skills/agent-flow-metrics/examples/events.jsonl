@@ -1,0 +1,9 @@
+{"id":"o1","type":"opened","at":"2026-01-02T00:00:00Z","item":"A","scope":"product","expected":"deliver"}
+{"id":"a1","type":"attempt","at":"2026-01-02T00:07:00Z","started_at":"2026-01-02T00:00:00Z","item":"A","phase":"build","role":"author","status":"failed","attempt":1,"usage":{"input":600,"output":20},"cost":{"kind":"estimated","usd":0.012}}
+{"id":"a2","type":"attempt","at":"2026-01-02T00:30:00Z","started_at":"2026-01-02T00:07:00Z","item":"A","phase":"build","role":"author","status":"ok","attempt":2,"before":"v1","after":"v2","new_evidence":true,"evidence":"run-2"}
+{"id":"accept","type":"approved","at":"2026-01-02T00:31:00Z","item":"A"}
+{"id":"release","type":"published","at":"2026-01-02T00:34:00Z","item":"A","version":"r1","independent":true,"evidence":"accept-1"}
+{"id":"checked","type":"verify","at":"2026-01-09T00:34:00Z","item":"A","version":"r1","check":"good","independent":true,"evidence":"follow-up-1"}
+{"id":"o2","type":"opened","at":"2026-01-02T01:00:00Z","item":"B","scope":"product","expected":"stop"}
+{"id":"b1","type":"attempt","item":"B","phase":"check","role":"judge","attempt":1,"status":"failed"}
+{"id":"stop","type":"held","item":"B","at":"2026-01-02T01:07:00Z","independent":true,"evidence":"accept-2","edited":false}

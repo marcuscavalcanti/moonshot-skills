@@ -1,0 +1,17 @@
+{
+  "name": "moonshot-tools",
+  "owner": {
+    "name": "Marcus Cavalcanti"
+  },
+  "plugins": [
+    {
+      "name": "moonshot-skills",
+      "source": "./",
+      "description": "Measure delivery, review value and cost in agent workflows using local evidence.",
+      "version": "0.2.0"
+    }
+  ],
+  "metadata": {
+    "description": "Local measurements and decision support for agent-assisted work."
+  }
+}

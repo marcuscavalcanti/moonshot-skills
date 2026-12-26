@@ -1,0 +1,7 @@
+case,flow,kind,state,elapsed_min,human_min,check,delivery_at,checked_at,check_ref,verifier,cohort,reviewer,cost,currency,cost_kind,cost_ref
+c1,native,docs,delivered,34,5,good,2026-01-01T00:00:00Z,2026-01-09T00:00:00Z,q1,independent,p1,r1,12,USD,paid,i1
+c1,assisted,docs,delivered,22,4,good,2026-01-01T00:00:00Z,2026-01-09T00:00:00Z,q2,independent,p1,r1,7,USD,paid,i2
+c2,native,code,delivered,44,9,bad,2026-01-02T00:00:00Z,2026-01-04T00:00:00Z,q3,independent,p1,r1,18,USD,paid,i3
+c2,assisted,code,delivered,39,10,good,2026-01-02T00:00:00Z,2026-01-10T00:00:00Z,q4,independent,p1,r1,17,USD,paid,i4
+c3,native,code,dropped,,20,,,,,,p1,r1,8,USD,paid,i5
+c3,assisted,code,dropped,,23,,,,,,p1,r1,9,USD,paid,i6

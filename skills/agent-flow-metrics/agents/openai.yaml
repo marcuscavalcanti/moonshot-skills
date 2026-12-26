@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent Flow Metrics"
+  short_description: "Measure agent delivery, quality and rework"
+  default_prompt: "Use $agent-flow-metrics to inspect my workflow, explain what the evidence supports and propose one reversible improvement."

@@ -1,0 +1,8 @@
+{"base":"A","case":"v1","rep":1,"truth":"defect","first":"hit","second":"hit"}
+{"base":"B","case":"v1","rep":1,"truth":"defect","first":"pass","second":"hit"}
+{"base":"C","case":"v1","rep":1,"truth":"defect","first":"hit","second":"other"}
+{"base":"C","case":"v2","rep":1,"truth":"defect","first":"other","second":"pass"}
+{"base":"D","case":"v1","rep":1,"truth":"clean","first":"pass","second":"pass"}
+{"base":"E","case":"v1","rep":1,"truth":"clean","first":"pass","second":"flag"}
+{"base":"F","case":"v1","rep":1,"truth":"unknown","first":"pass","second":"pass"}
+{"base":"G","case":"v1","rep":1,"truth":"unknown","first":"pass","second":"missing"}

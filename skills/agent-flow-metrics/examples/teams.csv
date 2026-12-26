@@ -1,0 +1,9 @@
+team,segment,signal,delivery
+T1,regulated,0.10,12
+T2,regulated,0.20,11
+T3,regulated,0.30,10
+T4,regulated,0.40,9
+T5,standard,0.50,25
+T6,standard,0.60,24
+T7,standard,0.70,23
+T8,standard,0.80,22

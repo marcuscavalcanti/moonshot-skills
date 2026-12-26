@@ -1,0 +1,5 @@
+AGENTS.md
+.github/workflows/build.yml
+service/main.py
+tests/test_service.py
+ops/agent-events.schema.json

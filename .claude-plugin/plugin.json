@@ -1,0 +1,17 @@
+{
+  "name": "moonshot-skills",
+  "version": "0.2.0",
+  "description": "Measure delivery, review value and cost in agent workflows using local evidence.",
+  "author": {
+    "name": "Marcus Cavalcanti"
+  },
+  "homepage": "https://github.com/marcuscavalcanti/moonshot-skills",
+  "repository": "https://github.com/marcuscavalcanti/moonshot-skills",
+  "license": "MIT",
+  "keywords": [
+    "agent-skills",
+    "engineering-metrics",
+    "workflow",
+    "evaluation"
+  ]
+}
