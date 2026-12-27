@@ -29,6 +29,12 @@ python3 scripts/flow.py events examples/handoffs.jsonl \
 
 For a first pilot, use [seven questions in order](skills/agent-flow-metrics/references/first-study.md). Reconcile starts, separate work from waits, check lasting outcomes, inspect open blockers, count all attempts, measure human effort and trace failures to evidence. Start with one work class in one team.
 
+## When the dashboard tells only part of the story
+
+> The report says requests are waiting for people. Check the ledger and our operating notes. Is one request driving that result? We already send an alert. Could it have affected any of these waits?
+
+The event report checks how concentrated the wait is, where requests overlap and which failures are missing from token counts. With multiple attachments, the agent can add matched trials and a [source-linked review](skills/agent-flow-metrics/references/synthesis.md). The HTML, Markdown and proposed action travel with the same evidence. Changed inputs require a new review.
+
 ## Try the question that motivated it
 
 > Teams using more agent automation seem to ship more each week. Does the pattern hold for teams doing similar work? What should we try next?
@@ -41,18 +47,18 @@ In the [synthetic example](skills/agent-flow-metrics/examples/teams.csv), rank c
 
 Requires Python 3.10+ and Node.js 20+ on the machine generating the report. Git is needed for repository scans. The analysis uses only the Python standard library and the included design checker. No API key, hosted database or background collector is required.
 
-Download `agent-flow-metrics-v0.4.0.zip` and `SHA256SUMS` from the [v0.4.0 release](https://github.com/marcuscavalcanti/moonshot-skills/releases/tag/v0.4.0). From your downloads directory, verify the package, then choose the relevant install lines.
+Download `agent-flow-metrics-v0.5.0.zip` and `SHA256SUMS` from the [v0.5.0 release](https://github.com/marcuscavalcanti/moonshot-skills/releases/tag/v0.5.0). From your downloads directory, verify the package, then choose the relevant install lines.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
 
 # Codex
 mkdir -p "$HOME/.agents/skills"
-unzip -n agent-flow-metrics-v0.4.0.zip -d "$HOME/.agents/skills"
+unzip -n agent-flow-metrics-v0.5.0.zip -d "$HOME/.agents/skills"
 
 # Claude Code
 mkdir -p "$HOME/.claude/skills"
-unzip -n agent-flow-metrics-v0.4.0.zip -d "$HOME/.claude/skills"
+unzip -n agent-flow-metrics-v0.5.0.zip -d "$HOME/.claude/skills"
 ```
 
 These commands are for **first installation**. For an upgrade, move the existing skill directory to a backup outside the skills root first. Open a new session. Use `$agent-flow-metrics` in Codex or `/agent-flow-metrics` in Claude Code. See [other installation options](docs/how-to.md#installation-options) for plugins and hosted environments.

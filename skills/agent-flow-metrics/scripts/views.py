@@ -792,12 +792,13 @@ def build(mode, d, lang, product, when):
                 "Só conta como sinal de repetição o estado igual com registro explícito de que nada novo surgiu.",
             ),
         )
-        limits.append(
-            t(
-                "Completion requires all starts and a reconciled count. A published-only sample cannot support it.",
-                "Para medir conclusão, inclua todos os pedidos iniciados e confira as tentativas na origem.",
+        if d["selection"] != "all-starts" or not d["source_reconciled"]:
+            limits.append(
+                t(
+                    "Completion requires all starts and a reconciled count. A published-only sample cannot support it.",
+                    "Para medir conclusão, inclua todos os pedidos iniciados e confira as tentativas na origem.",
+                )
             )
-        )
     else:
         from panels import dashboard
 

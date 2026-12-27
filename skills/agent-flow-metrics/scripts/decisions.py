@@ -56,6 +56,9 @@ def enhance(mode, d, b):
 
     if mode == "events":
         event_view(d, b, t, f, frac, detail, table, propose)
+        from insights import expand
+
+        expand(d, b)
     if mode == "reviews":
         order_detail(d["order"], t, f, frac, detail)
     if mode == "cases":
@@ -766,27 +769,35 @@ def event_view(d, b, t, f, frac, detail, table, propose):
             ],
         ]
         if field == "wait" and z["person"] > z["wait"] / 2:
+            minutes = f(z["person"] / 60)
             b["title"] = t(
-                "Most of the recorded wait was for a person.",
-                "A maior parte da espera registrada foi por uma pessoa.",
+                f"Waiting for a person accounted for {minutes} min.",
+                f"A espera por uma pessoa somou {minutes} min.",
             )
+            longest = g.get("largest_person_per_request_s")
+            if longest and g["timed"] > 1:
+                portion = f(longest / 60)
+                b["title"] = t(
+                    f"One request accounts for {portion} of the {minutes} min waiting for a person.",
+                    f"Um pedido concentrou {portion} dos {minutes} min de espera por uma pessoa.",
+                )
             propose(
                 t(
-                    "Test one notification when a decision is ready",
-                    "Testar um aviso quando houver uma decisão pendente",
+                    "Trace the handoff before changing the workflow",
+                    "Reconstituir a espera antes de mudar o fluxo",
                 ),
                 t(
-                    "A request may sit unnoticed even if the decision takes minutes.",
-                    "O pedido pode passar despercebido mesmo quando decidir leva poucos minutos.",
+                    "The wait can include time before someone receives the request and after they respond. Check which controls were active.",
+                    "A espera pode incluir tempo antes do recebimento e depois da resposta. Confira quais controles já estavam ativos.",
                 ),
                 t(
-                    "Compare time to response, actual human minutes and verified outcomes after follow-up.",
-                    "Comparar prazo de resposta, minutos humanos e entregas confirmadas após a janela.",
+                    "Separate decision-ready, notification, acknowledgement and response times. Keep pending items separate.",
+                    "Separar decisão pronta, aviso enviado, ciência e resposta. Acompanhar as esperas ainda abertas à parte.",
                 ),
             )
             b["action"]["rollback"] = t(
-                "Disable the notification and keep existing approvals.",
-                "Desligar o aviso e manter as aprovações atuais.",
+                "Remove extra instrumentation only. Keep existing checks.",
+                "Retirar só a medição adicional e preservar os controles atuais.",
             )
             b["details"].insert(
                 0,
@@ -1004,8 +1015,8 @@ def event_view(d, b, t, f, frac, detail, table, propose):
     )
     b["limits"].append(
         t(
-            "Gaps may include unrecorded work. Time closed before a reopening is separate. Incomplete timelines are excluded. The rule selects a check, never a causal diagnosis.",
-            "Lacunas podem incluir trabalho sem registro. O tempo até uma reabertura fica separado. Intervalos incompletos ficam de fora. A prioridade indica uma verificação, sem atribuir causa.",
+            "Unexplained gaps can include unrecorded work. Only complete intervals enter the time breakdown.",
+            "Lacunas podem incluir trabalho sem registro. Só intervalos completos entram na divisão do prazo.",
         )
     )
     detail(

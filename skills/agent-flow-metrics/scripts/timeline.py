@@ -122,6 +122,38 @@ def partition(item):
     return sums
 
 
+def concurrent_time(items):
+    """Keep additive request time distinct from the union of lifecycle intervals."""
+    edges = defaultdict(Counter)
+    for item in items:
+        edges[item["opened"]]["span"] += 1
+        edges[item["clock_end"]]["span"] -= 1
+        for a, b in item["inactive"]:
+            edges[a]["closed"] += 1
+            edges[b]["closed"] -= 1
+    span = closed = 0
+    total = union = overlap = gaps = 0.0
+    last = None
+    for at, delta in sorted(edges.items()):
+        if last is not None:
+            seconds = (at - last).total_seconds()
+            total += span * seconds
+            union += seconds if span else 0
+            gaps += closed * seconds
+            if span > closed:
+                overlap += closed * seconds
+        span += delta["span"]
+        closed += delta["closed"]
+        check(0 <= closed <= span, "Invalid lifecycle overlap")
+        last = at
+    return dict(
+        request_s=total,
+        wall_union_s=union,
+        closed_request_s=gaps,
+        closed_with_other_open_s=overlap,
+    )
+
+
 def summarize(items):
     delivered = [i for i in items if i["state"] == "published"]
     clocks = {"delivered": [], "open": [], "stopped": []}
@@ -161,6 +193,9 @@ def summarize(items):
         k: dict(
             items=counts[k],
             timed=len(values),
+            largest_person_per_request_s=max(
+                (p["person"] for p in values), default=None
+            ),
             seconds={
                 name: sum(p[name] for p in values) if values else None for name in keys
             },
@@ -212,6 +247,7 @@ def summarize(items):
                     changes["growing"] += 1
             prev = new
     return dict(
+        concurrency=concurrent_time(delivered) if delivered else None,
         cohorts=cohorts,
         deliveries=len(delivered),
         timed=len(clocks),

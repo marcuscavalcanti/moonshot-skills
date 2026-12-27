@@ -21,6 +21,12 @@ Use [the seven questions for a first study](references/first-study.md). Open wit
 7. Use [the output contract](references/outputs.md) to prepare a local, reviewable improvement. State what could falsify it, how to reverse it and what data is still missing. A model can review a proposal. Never infer authorization, adoption or benefit from that review. Do not create tickets, commits or deployments.
 8. Generate HTML only through the bundled renderer. Keep the product name and omit the symbol. Never display the parent brand in a report. Use `Sem dado` for missing Portuguese values and its equivalent in the user's language. The generator runs `node assets/kit-design/conferir.mjs NEW_DIR/report.html`. Require exit 0. Then complete every check in section 11, including 1280 and 390 light/dark, tabs, disclosures and print. If a browser is unavailable, flag the visual check as pending. If a component is missing, use existing text or tables and name the missing component. Never invent one.
 
+## When the user provides reports or asks to revisit a result
+
+Follow [the synthesis workflow](references/synthesis.md) before making a recommendation. Check every supplied source that can change the decision, including companion notes, tables, embedded HTML, individual PDF pages, maps, incident records and current controls. Reconcile definitions and cutoffs. State which sources are separate populations and why. Do not stop after rendering one export.
+
+For event metrics, use `scripts/synthesize.py` to combine a frozen measurement with supported trials and a local, fingerprinted review of other evidence. Prepare the review yourself. Keep comparisons separate, reproduce the largest exception and show whether it changes the decision. Trace one case through the underlying events. Put the finding, competing explanation, reversible next step and the evidence needed to disprove it inside the report. Never infer that a control is absent from a missing field.
+
 ## Pick the evidence
 
 | Question | Mode | Limit |

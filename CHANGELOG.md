@@ -2,6 +2,12 @@
 
 Changes follow [Semantic Versioning](https://semver.org/). Machine-readable contracts carry their own schema identifiers.
 
+## [0.5.0] — 2026-12-26
+
+- Account for closed intervals, concentration, concurrent request lifetimes and failed-call coverage in ordinary event reports. Replace the default notification suggestion with a check of the actual handoff and existing controls.
+- Reissue a frozen event measurement with matched panel trials and a reviewed source map using `scripts/synthesize.py`. Keep source fingerprints, separate denominators and a fresh action in the output. The original event contract is unchanged.
+- Render multiple findings, sensitivity tables and decision-specific limits in both HTML and Markdown. See the [review workflow](skills/agent-flow-metrics/references/synthesis.md).
+
 ## [0.4.0] — 2026-12-26
 
 - Start with seven measurements and one reversible experiment. Event recommendations now depend on observed gaps, waits, blockers and outcome evidence.
@@ -32,4 +38,5 @@ Use `scripts/flow.py` and map inputs to the [v1 contracts](skills/agent-flow-met
 
 [0.3.0]: https://github.com/marcuscavalcanti/moonshot-skills/compare/v0.2.0...v0.3.0
 
+[0.5.0]: https://github.com/marcuscavalcanti/moonshot-skills/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/marcuscavalcanti/moonshot-skills/compare/v0.3.0...v0.4.0
