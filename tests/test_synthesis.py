@@ -104,7 +104,9 @@ class Report(unittest.TestCase):
             insights.partition(g, {"lang": "pt-BR"}, "Example")
         g["seconds"]["elapsed"] += 600
         ch = insights.partition(g, {"lang": "pt-BR"}, "Example")
-        self.assertIn(["Fechado até reabrir", 600, "10 min"], ch["bars"])
+        closed = next(p for p in ch["strip"] if p[0] == "Fechado até reabrir")
+        self.assertEqual(closed[3], "10 min")
+        self.assertAlmostEqual(sum(p[1] for p in ch["strip"]), 100)
 
     def test_failure_blind_spot_and_wait(self):
         v = sample()["data"]

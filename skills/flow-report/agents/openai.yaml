@@ -1,0 +1,4 @@
+interface:
+  display_name: "Flow Report"
+  short_description: "Show a finished flow report in the conversation"
+  default_prompt: "Use $flow-report to show the latest report here."

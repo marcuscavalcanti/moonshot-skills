@@ -47,18 +47,18 @@ In the [synthetic example](skills/agent-flow-metrics/examples/teams.csv), rank c
 
 Requires Python 3.10+ and Node.js 20+ on the machine generating the report. Git is needed for repository scans. The analysis uses only the Python standard library and the included design checker. No API key, hosted database or background collector is required.
 
-Download `agent-flow-metrics-v0.5.0.zip` and `SHA256SUMS` from the [v0.5.0 release](https://github.com/marcuscavalcanti/moonshot-skills/releases/tag/v0.5.0). From your downloads directory, verify the package, then choose the relevant install lines.
+Download `agent-flow-metrics-v0.6.0.zip` and `SHA256SUMS` from the [v0.6.0 release](https://github.com/marcuscavalcanti/moonshot-skills/releases/tag/v0.6.0). From your downloads directory, verify the package, then choose the relevant install lines.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
 
 # Codex
 mkdir -p "$HOME/.agents/skills"
-unzip -n agent-flow-metrics-v0.5.0.zip -d "$HOME/.agents/skills"
+unzip -n agent-flow-metrics-v0.6.0.zip -d "$HOME/.agents/skills"
 
 # Claude Code
 mkdir -p "$HOME/.claude/skills"
-unzip -n agent-flow-metrics-v0.5.0.zip -d "$HOME/.claude/skills"
+unzip -n agent-flow-metrics-v0.6.0.zip -d "$HOME/.claude/skills"
 ```
 
 These commands are for **first installation**. For an upgrade, move the existing skill directory to a backup outside the skills root first. Open a new session. Use `$agent-flow-metrics` in Codex or `/agent-flow-metrics` in Claude Code. See [other installation options](docs/how-to.md#installation-options) for plugins and hosted environments.
@@ -69,7 +69,7 @@ For Claude Code versions supporting the marketplace shortcut, the plugin can als
 /plugin install moonshot-skills --marketplace marcuscavalcanti/moonshot-skills
 ```
 
-The plugin form uses `/moonshot-skills:agent-flow-metrics`.
+The plugin form uses `/moonshot-skills:agent-flow-metrics`. To read a finished report without opening the HTML, use `/moonshot-skills:flow-report FOLDER` in Claude Code or `$moonshot-skills:flow-report FOLDER` in Codex.
 
 ## Run your first analysis
 
@@ -143,7 +143,7 @@ da pasta do projeto. Não altere o projeto.
 
 </details>
 
-Open `report.html` for the decision, check `metrics.json` for the underlying counts and review the proposed experiment in `actions.json`. With repository access alone, expect an inventory and a measurement plan. Comparisons require evidence of actual runs.
+Open `report.html` for the decision, check `metrics.json` for the underlying counts and review the proposed experiment in `actions.json`. With repository access alone, expect an inventory and a measurement plan. Comparisons require evidence of actual runs. If your team works on branches, [the sessions already on your machine](docs/how-to.md#start-from-the-sessions-you-already-have) can supply the first event file. That collector is experimental, so read its [known limits](skills/agent-flow-metrics/references/inputs.md#collect) first. [A short workflow guide](skills/agent-flow-metrics/references/workflow.md) shows how to keep requests apart so that the next report can tell them from each other.
 
 ## Run without an assistant
 

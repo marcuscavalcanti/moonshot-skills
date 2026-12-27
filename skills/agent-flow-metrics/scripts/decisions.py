@@ -1,5 +1,8 @@
 """Localize decision branches. Decisions are proposals, never changes to the project."""
 
+import insights
+import timeline
+
 
 def enhance(mode, d, b):
     pt = b["lang"].startswith("pt")
@@ -57,8 +60,14 @@ def enhance(mode, d, b):
     if mode == "events":
         event_view(d, b, t, f, frac, detail, table, propose)
         from insights import expand
+        import panorama
 
         expand(d, b)
+        plain = len(b["chapters"])
+        b["chapters"] = panorama.chapters(d, b)
+        b["charts_first"] = len(b["chapters"]) > plain
+        if d["priority"] not in ("wait", "unexplained"):
+            b["cards"] = panorama.cards(d, b) or b["cards"]
     if mode == "reviews":
         order_detail(d["order"], t, f, frac, detail)
     if mode == "cases":
@@ -637,8 +646,8 @@ def event_view(d, b, t, f, frac, detail, table, propose):
             "Pedidos e tentativas ausentes",
         ),
         "quality": (
-            "Review failed follow-up checks first",
-            "Investigar as falhas após a entrega",
+            "Review reverted and failed deliveries first",
+            "Investigar primeiro as entregas revertidas ou reprovadas",
             "Faster delivery can conceal a regression.",
             "Uma entrega mais rápida pode esconder uma regressão.",
             "Recheck the released version",
@@ -685,10 +694,10 @@ def event_view(d, b, t, f, frac, detail, table, propose):
             "Versões conferidas após o prazo por avaliação independente",
         ),
         "queue": (
-            "Check the queue after approval",
-            "Inspecionar a fila após a aprovação",
-            "An approved item is still waiting for publication.",
-            "Ainda há item aprovado sem publicação.",
+            "Find out what happens after approval",
+            "Descobrir o que acontece depois da aprovação",
+            "An approved item was not published by the cutoff. The records do not say why.",
+            "Um item aprovado não tinha sido publicado até o corte. Os registros não dizem por quê.",
             "Time from approval to publication",
             "Tempo da aprovação à publicação",
         ),
@@ -714,16 +723,15 @@ def event_view(d, b, t, f, frac, detail, table, propose):
     propose(t(*x[:2]), t(*x[2:4]), t(*x[4:]))
     if d["priority"] in ("wait", "unexplained"):
         field = "wait" if d["priority"] == "wait" else "unknown"
-        _, scope, kind, g = max(
-            (g["seconds"][field], s, k, g)
-            for s, v in d["scopes"].items()
-            for k, g in v["timeline"]["cohorts"].items()
-            if g["timed"]
-            and g["seconds"][field]
-            >= max(
-                g["seconds"]["active"], g["seconds"]["wait"], g["seconds"]["unknown"]
-            )
+        # The same rule that chose this finding chooses the group it is about.
+        scope, kind = max(
+            timeline.dominant(d, d["priority"]),
+            key=lambda p: d["scopes"][p[0]]["timeline"]["cohorts"][p[1]]["seconds"][
+                field
+            ],
         )
+        g = d["scopes"][scope]["timeline"]["cohorts"][kind]
+        reasons = g.get("wait_requests")
         z = g["seconds"]
         label = {
             "delivered": t("Delivered", "Entregues"),
@@ -761,8 +769,9 @@ def event_view(d, b, t, f, frac, detail, table, propose):
             ],
             [
                 t("Documented wait", "Espera registrada"),
-                f(z["wait"] / 60) + " min",
-                t("Unexplained", "Sem explicação")
+                f(z["wait"] / 60) + " min" if timeline.recorded(g) else None,
+                (largest(reasons, z, t, f) + ". " if reasons else "")
+                + t("Unexplained", "Sem explicação")
                 + " · "
                 + f(z["unknown"] / 60)
                 + " min",
@@ -810,10 +819,13 @@ def event_view(d, b, t, f, frac, detail, table, propose):
                     ),
                 ],
             )
+    if d["provisional"]:
+        b["details"].insert(0, provisional(d, rules[d["provisional"]], t, f))
     rows = []
     for key, v in d["scopes"].items():
         name = t("Product", "Produto") if key == "product" else t("Process", "Processo")
         q = v["timeline"]
+        waited = timeline.recorded(q["cohorts"]["delivered"])
         rate = v["work_per_verified"]
         detail(
             name + t(" · flow", " · fluxo"),
@@ -846,7 +858,7 @@ def event_view(d, b, t, f, frac, detail, table, propose):
             )
             + " · "
             + " / ".join(
-                f(q["seconds"]["wait_" + k])
+                f(q["seconds"]["wait_" + k] if waited else None)
                 for k in ("before_work", "between", "after_work")
             ),
             t(
@@ -898,29 +910,48 @@ def event_view(d, b, t, f, frac, detail, table, propose):
             "provider": t("Provider", "Fornecedor"),
             "capacity": t("Capacity", "Capacidade"),
             "queue": t("Queue", "Fila"),
+            "paused": t("Paused on purpose", "Pausa decidida"),
+            "next_step": t("No next step set", "Sem próximo passo definido"),
             "multiple": t("Concurrent", "Simultâneas"),
             "other": t("Other", "Outras"),
         }
         waits = " · ".join(
             reasons[k] + " " + f(s[k]) + " s"
-            for k in sorted(reasons, key=lambda k: -(s[k] or 0))
-            if s[k]
+            for k in sorted(reasons, key=lambda k: -(s.get(k) or 0))
+            if s.get(k)
         )
         detail(
             name + t(" · time coverage", " · cobertura do tempo"),
             frac(q["timed"], q["deliveries"])
             + t(" deliveries timed", " entregas com intervalos"),
             waits
-            or t(
-                "No attributable waiting interval in the covered sample.",
-                "Sem espera atribuível nos intervalos cobertos.",
+            or (
+                t(
+                    "No attributable waiting interval in the covered sample.",
+                    "Sem espera atribuível nos intervalos cobertos.",
+                )
+                if waited
+                else t(
+                    "Waits were recorded, but only on requests without complete times. They are not counted here.",
+                    "Há espera registrada, mas só em pedidos sem horários completos. Ela não entra nesta conta.",
+                )
+                if q["cohorts"]["delivered"].get("with_waits_untimed")
+                else t(
+                    "Nobody recorded waits for these deliveries.",
+                    "Ninguém registrou esperas para estas entregas.",
+                )
+                if "with_waits" in q["cohorts"]["delivered"]
+                else t(
+                    "These saved metrics do not say whether waits were recorded.",
+                    "Estas métricas salvas não dizem se houve registro de espera.",
+                )
             ),
             t(
                 "Work overlapping wait, in seconds",
                 "Trabalho simultâneo a uma espera, em segundos",
             )
             + " · "
-            + f(s["work_wait_overlap"]),
+            + f(s["work_wait_overlap"] if waited else None),
             t(
                 "Unexplained seconds after approval",
                 "Segundos sem explicação após aprovação",
@@ -942,11 +973,11 @@ def event_view(d, b, t, f, frac, detail, table, propose):
                 + t(" requests timed", " pedidos com intervalos"),
                 t("Documented wait in seconds", "Espera registrada em segundos")
                 + " · "
-                + f(clock["wait"]),
+                + f(clock["wait"] if timeline.recorded(group) else None),
                 " · ".join(
                     reasons[k] + " " + f(clock[k]) + " s"
                     for k in sorted(reasons)
-                    if clock[k]
+                    if clock.get(k)
                 )
                 or t(
                     "No documented cause in the covered sample.",
@@ -1013,6 +1044,20 @@ def event_view(d, b, t, f, frac, detail, table, propose):
         ],
         rows,
     )
+    if d["priority"] in ("wait", "unexplained"):
+        # The evidence shown first belongs to the area the finding is about.
+        other = {
+            "product": t("Process", "Processo"),
+            "factory": t("Product", "Produto"),
+        }
+        b["details"].sort(key=lambda r: r[0].split(" · ")[0] == other[scope])
+    if d["wait_events"] is not None and not d["wait_events"]:
+        b["limits"].append(
+            t(
+                "This file has no wait events. Zero documented wait means nobody recorded one, not that nobody waited.",
+                "Este arquivo não traz eventos de espera. Espera registrada zero quer dizer que ninguém anotou, não que ninguém esperou.",
+            )
+        )
     b["limits"].append(
         t(
             "Unexplained gaps can include unrecorded work. Only complete intervals enter the time breakdown.",
@@ -1029,6 +1074,151 @@ def event_view(d, b, t, f, frac, detail, table, propose):
             "Sem contagem independente da fila, o total de pedidos permanece incerto.",
         ),
     )
+
+
+def largest(reasons, z, t, f):
+    top = max(reasons, key=lambda k: z[k])
+    name = t(*insights.REASONS[top]).lower()
+    # Same units as the rest of the cards.
+    return t("Largest reason", "Maior motivo") + f" · {name} {f(z[top] / 60)} min"
+
+
+def provisional(d, rule, t, f):
+    """What the records suggest while they are incomplete, with what is missing."""
+
+    def span(seconds):
+        long = seconds >= 36000
+        return f(seconds / (3600 if long else 60)) + (" h" if long else " min")
+
+    kind = d["provisional"]
+    # A source without waits always leaves idle time unexplained. Say so.
+    blind = not d["wait_events"]
+    groups = {
+        "delivered": t("Delivered", "Entregues"),
+        "open": t("Open at cutoff", "Abertos no corte"),
+        "stopped": t("Other outcomes", "Outros desfechos"),
+    }
+    facts = {
+        "quality": (
+            "Some deliveries failed a later check or were reverted",
+            "Há entregas que falharam em conferência posterior ou foram revertidas",
+        ),
+        "unexplained": (
+            "At least half of the time in progress has no recorded agent work",
+            "Pelo menos metade do tempo em andamento não tem trabalho de agente registrado",
+        )
+        if blind
+        else (
+            "The largest share of the time in progress is unexplained",
+            "A maior parcela do tempo em andamento está sem explicação",
+        ),
+        "wait": (
+            "Recorded waits exceed agent work",
+            "A espera registrada supera o trabalho dos agentes",
+        ),
+        "rework": (
+            "Some blockers persist or give way to as many new ones, or a retry shows no progress",
+            "Há pendências que persistem ou são trocadas por outras, ou tentativas sem progresso",
+        ),
+        "followup": (
+            "Some deliveries have no independent passing check after the follow-up window",
+            "Há entregas sem conferência independente aprovada depois do prazo de acompanhamento",
+        ),
+        "queue": (
+            "Approved requests are still unpublished",
+            "Há pedidos aprovados sem publicação",
+        ),
+        "failure": ("Some attempts failed", "Há tentativas que falharam"),
+    }
+    fact, lines = t(*facts[kind]), []
+    areas = {"product": t("Product", "Produto"), "factory": t("Process", "Processo")}
+    several = len(d["scopes"]) > 1
+    names = [
+        " · ".join([areas[scope]] * several + [groups[g].lower() for g in [group] if g])
+        for scope, group in timeline.where(d, kind)
+    ]
+    if any(names):
+        fact += " (" + ", ".join(names) + ")"
+    if kind in ("wait", "unexplained"):
+        for scope, v in d["scopes"].items():
+            area = areas[scope]
+            for name, group in v["timeline"]["cohorts"].items():
+                if not group["timed"]:
+                    continue
+                z = group["seconds"]
+                noted = timeline.recorded(group)
+                parts = [
+                    (t("elapsed", "prazo"), "elapsed"),
+                    (t("agent work", "trabalho dos agentes"), "active"),
+                    (t("documented wait", "espera registrada"), "wait"),
+                    (
+                        t("unexplained", "sem explicação")
+                        if noted
+                        else t("no recorded work", "sem trabalho registrado"),
+                        "unknown",
+                    ),
+                    (
+                        t("closed between cycles", "encerrado entre ciclos"),
+                        "closed_between_cycles",
+                    ),
+                ]
+                shown = [
+                    label + " " + span(z[k])
+                    for label, k in parts
+                    if (k != "wait" or noted) and (z[k] or k != "closed_between_cycles")
+                ]
+                held = group.get("wait_requests")
+                if held:
+                    top = max(held, key=lambda k: z[k])
+                    name_ = t(*insights.REASONS[top]).lower()
+                    shown.append(
+                        t("largest recorded reason ", "maior motivo registrado ")
+                        + f"{name_} {span(z[top])}"
+                    )
+                noun = (
+                    t("request", "pedido")
+                    if group["timed"] == 1
+                    else t("requests", "pedidos")
+                )
+                lines.append(
+                    f"{area} · {groups[name]} · {f(group['timed'])} {noun} · "
+                    + ", ".join(shown)
+                )
+    untimed = sum(
+        g["items"] - g["timed"]
+        for v in d["scopes"].values()
+        for g in v["timeline"]["cohorts"].values()
+    )
+    gaps = [
+        t("attempts missing ", "tentativas ausentes ") + f(d["missing_attempts"])
+        if d["missing_attempts"] is not None
+        else t(
+            "no independent count of attempts", "sem total independente de tentativas"
+        ),
+        t("requests missing ", "pedidos ausentes ") + f(d["missing_starts"])
+        if d["missing_starts"] is not None
+        else t("no independent count of requests", "sem total independente de pedidos"),
+    ]
+    if untimed:
+        gaps.append(
+            t("requests without complete times ", "pedidos sem horários completos ")
+            + f(untimed)
+        )
+    if d["attempt_index_gaps"]:
+        gaps.append(
+            t("gaps in the sequence ", "falhas na sequência ")
+            + f(d["attempt_index_gaps"])
+        )
+    return [
+        t("Main finding so far", "Principal achado até aqui") + " · " + fact,
+        t(
+            "Provisional. Completing the records can change it.",
+            "Provisório. Completar os registros pode mudar esta leitura.",
+        ),
+        *lines,
+        t("Next step", "Próximo passo") + " · " + t(*rule[:2]) + ". " + t(*rule[2:4]),
+        t("Still open", "Ainda em aberto") + " · " + ", ".join(gaps) + ".",
+    ]
 
 
 def study_view(d, b, t, f, frac, card, detail, table, propose):

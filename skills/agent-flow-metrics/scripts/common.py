@@ -4,11 +4,14 @@ import csv
 import hashlib
 import json
 import math
+import os
 import re
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
+GIT_LIMIT = 180
 ROOT = Path(__file__).resolve().parent.parent
 KIT = ROOT / "assets" / "kit-design"
 
@@ -83,6 +86,43 @@ def read(path):
         "Provide a file up to 32 MiB",
     )
     return path.read_bytes()
+
+
+def git(path, *args):
+    """Read local Git data. No hooks, user configuration or network."""
+    env = {
+        "PATH": os.defpath,
+        "LC_ALL": "C",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ALLOW_PROTOCOL": "",
+        "GIT_NO_LAZY_FETCH": "1",
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_OPTIONAL_LOCKS": "0",
+    }
+    p = subprocess.run(
+        [
+            "git",
+            "--no-pager",
+            "--no-replace-objects",
+            "-c",
+            "core.fsmonitor=false",
+            "-c",
+            "core.hooksPath=" + os.devnull,
+            "-C",
+            str(path.resolve()),
+            *args,
+        ],
+        env=env,
+        capture_output=True,
+        # Never caught on the way. A slow answer must not pass for a missing one.
+        timeout=GIT_LIMIT,
+    )
+    check(
+        p.returncode == 0 and len(p.stdout) <= 32 * 1024**2,
+        "Cannot read a bounded local Git inventory",
+    )
+    return p.stdout
 
 
 def csv_rows(raw):

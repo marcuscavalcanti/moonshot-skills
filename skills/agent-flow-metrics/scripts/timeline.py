@@ -4,7 +4,16 @@ from collections import Counter, defaultdict
 from statistics import median
 from common import check, count, number, stamp, tag, label
 
-REASONS = {"person", "queue", "provider", "ci", "capacity", "other"}
+REASONS = {
+    "person",
+    "queue",
+    "provider",
+    "ci",
+    "capacity",
+    "paused",
+    "next_step",
+    "other",
+}
 CAUSES = {"request", "evaluation", "tool", "context", "model", "environment", "unknown"}
 ACTORS = {"human", "automatic", "delegated", "unknown"}
 
@@ -60,12 +69,30 @@ def partition(item):
     # An absent start could conceal work anywhere. Do not impute its length.
     if item["gaps"] or any(not r["_start"] or not r["_at"] for r in attempts):
         return None
-    earliest = min((r["_start"] for r in attempts), default=end)
-    latest = max((r["_at"] for r in attempts), default=end)
+    # Work can outlast the delivery it began before. Only the open part counts here.
+    closings = sorted([a for a, _ in item["inactive"]] + [end])
+    work = [
+        dict(e, _at=min([e["_at"], *(c for c in closings if c > e["_start"])]))
+        for e in attempts
+    ]
+    earliest = min((r["_start"] for r in work), default=end)
+    latest = max((r["_at"] for r in work), default=end)
     boundaries = defaultdict(Counter)
     boundaries[start]
     boundaries[end]
-    for e in attempts + item["waits"]:
+    # What stands on each side of a gap: the last event before it, the first after it.
+    names, first, last = {}, {}, {}
+    for e in work + item["waits"]:
+        names[e["_start"]] = names[e["_at"]] = (
+            "turn" if e["type"] == "attempt" else "wait"
+        )
+    for e in item["observations"]:
+        if e["_at"] <= end:
+            boundaries[e["_at"]]
+            first.setdefault(e["_at"], e["type"])
+            last[e["_at"]] = e["type"]
+    first, last = {end: "cutoff"} | first | names, last | names
+    for e in work + item["waits"]:
         a, b = e["_start"], e["_at"]
         check(start <= a <= b <= end, "Interval outside delivery")
         label = "active" if e["type"] == "attempt" else e["reason"]
@@ -103,6 +130,7 @@ def partition(item):
         else:
             sums["unknown"] += length
             sums["unknown_" + handoff] += length
+            sums[last[previous], first[at]] += length
             if item["approved"] and previous >= item["approved"]:
                 sums["unknown_after_approval"] += length
         running.update(events)
@@ -154,10 +182,32 @@ def concurrent_time(items):
     )
 
 
+def recorded(group):
+    """Whether anyone recorded a wait for these requests. Zero alone proves nothing."""
+    if "with_waits" in group:
+        return bool(group["with_waits"])
+    # Metrics from an earlier version. Only a positive interval shows a record.
+    z = group["seconds"]
+    return bool(z.get("wait") or z.get("work_wait_overlap"))
+
+
+def neighbours(clocks):
+    """Unexplained time by the events on each side, with how many requests have it."""
+    seconds, requests = Counter(), Counter()
+    for clock in clocks:
+        for pair in [k for k in clock if isinstance(k, tuple) and clock[k]]:
+            seconds[pair] += clock[pair]
+            requests[pair] += 1
+    return [
+        dict(after=a, before=b, seconds=s, requests=requests[a, b])
+        for (a, b), s in sorted(seconds.items(), key=lambda g: (-g[1], g[0]))
+    ]
+
+
 def summarize(items):
     delivered = [i for i in items if i["state"] == "published"]
     clocks = {"delivered": [], "open": [], "stopped": []}
-    counts = Counter()
+    counts, noted, untimed = Counter(), Counter(), Counter()
     for item in items:
         group = (
             "delivered"
@@ -170,6 +220,9 @@ def summarize(items):
         p = partition(item)
         if p is not None:
             clocks[group].append(p)
+            noted[group] += bool(item["waits"])
+        else:
+            untimed[group] += bool(item["waits"])
     keys = sorted(
         REASONS
         | {
@@ -193,6 +246,14 @@ def summarize(items):
         k: dict(
             items=counts[k],
             timed=len(values),
+            gaps=neighbours(values),
+            with_waits=noted[k],
+            with_waits_untimed=untimed[k],
+            wait_requests={
+                name: sum(p[name] > 0 for p in values)
+                for name in sorted(REASONS | {"multiple"})
+                if any(p[name] for p in values)
+            },
             largest_person_per_request_s=max(
                 (p["person"] for p in values), default=None
             ),
@@ -232,7 +293,8 @@ def summarize(items):
                 changes["unknown"] += 1
                 continue
             new = set(e["blockers"])
-            if prev is not None:
+            # Two reviews without blockers have nothing to compare.
+            if prev or (prev is not None and new):
                 changes["comparisons"] += 1
                 changes["retained"] += len(prev & new)
                 changes["introduced"] += len(new - prev)
@@ -262,37 +324,61 @@ def summarize(items):
 
 
 def priority(d):
-    q = list(d["scopes"].values())
+    """The first check to run, and what the records suggest while they are incomplete."""
+    found = finding(d)
+    groups = [
+        g for r in d["scopes"].values() for g in r["timeline"]["cohorts"].values()
+    ]
     if not d["source_reconciled"] or d.get("missing_starts") or d["attempt_index_gaps"]:
-        return "coverage"
-    if any(
-        r["states"].get("failed_check", 0) + r["states"].get("reverted", 0) for r in q
-    ):
-        return "quality"
-    groups = [g for r in q for g in r["timeline"]["cohorts"].values() if g["items"]]
-    if any(g["items"] > g["timed"] for g in groups):
-        return "timing"
-    intervals = [g["seconds"] for g in groups]
-    if any(
-        s["unknown"] and s["unknown"] >= max(s["active"], s["wait"]) for s in intervals
-    ):
-        return "unexplained"
-    if any(s["wait"] and s["wait"] > s["active"] for s in intervals):
-        return "wait"
-    if any(
+        first = "coverage"
+    elif found != "quality" and any(g["items"] > g["timed"] for g in groups):
+        first = "timing"
+    else:
+        return found, None
+    return first, None if found == "instrument" else found
+
+
+def dominant(d, kind):
+    """Groups of timed requests where unexplained time or waits outweigh the work."""
+    found = []
+    for scope, r in d["scopes"].items():
+        for name, g in r["timeline"]["cohorts"].items():
+            s = g["seconds"]
+            if not g["timed"]:
+                continue
+            if kind == "wait":
+                holds = s["wait"] > s["active"]
+            else:
+                holds = s["unknown"] and s["unknown"] >= max(s["active"], s["wait"])
+            if holds:
+                found.append((scope, name))
+    return found
+
+
+SIGNS = dict(
+    quality=lambda r: r["states"].get("failed_check") or r["states"].get("reverted"),
+    unexplained=None,
+    wait=None,
+    rework=lambda r: (
         r["timeline"]["blockers"].get("churn")
         or r["timeline"]["blockers"].get("identical")
         or (r["stall_signals"] or {}).get("attempts")
-        for r in q
-    ):
-        return "rework"
-    if any(r["eligible_after_window"] > r["verified_after_window"] for r in q):
-        return "followup"
-    if any(r["approved_waiting"] for r in q):
-        return "queue"
-    if any(r["attempts"]["failed"] for r in q):
-        return "failure"
-    return "instrument"
+    ),
+    followup=lambda r: r["eligible_after_window"] > r["verified_after_window"],
+    queue=lambda r: r["approved_waiting"],
+    failure=lambda r: r["attempts"]["failed"],
+)
+
+
+def where(d, kind):
+    """Scopes, with the group for findings about time, where a finding holds."""
+    if not SIGNS[kind]:
+        return dominant(d, kind)
+    return [(scope, None) for scope, r in d["scopes"].items() if SIGNS[kind](r)]
+
+
+def finding(d):
+    return next((kind for kind in SIGNS if where(d, kind)), "instrument")
 
 
 def trends(rows):

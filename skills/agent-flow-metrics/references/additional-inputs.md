@@ -12,7 +12,7 @@ python3 scripts/flow.py events examples/handoffs.jsonl \
   --out /tmp/flow-handoffs
 ```
 
-`--starts` is the independent count of original items at the cutoff. `--expected` counts exclusive attempt records. Do not calculate these controls from the export being checked. Missing controls leave coverage unverified. An event of type `wait` requires `started_at`, `at`, `evidence` and a `reason` of `person`, `queue`, `provider`, `ci`, `capacity` or `other`. Use an attempt for work such as running tests. Record waits separately only when their cause is observed.
+`--starts` is the independent count of original items at the cutoff. `--expected` counts exclusive attempt records. Do not calculate these controls from the export being checked. Missing controls leave coverage unverified. An event of type `wait` requires `started_at`, `at`, `evidence` and a `reason` of `person`, `queue`, `provider`, `ci`, `capacity`, `paused`, `next_step` or `other`. [What each one means](inputs.md#collect). Use an attempt for work such as running tests. Record waits separately only when their cause is observed.
 
 In the timeline, overlapping attempts count once per item. The scope-wide `attempts.active_s` is a different clock. It counts overlapping work across all requests in that scope just once. Work takes precedence over simultaneous waits. The overlap is reported separately. Multiple simultaneous wait causes share a separate bucket. The partition separates deliveries, requests open at the cutoff and other outcomes. It requires bounded attempts with no index gaps. Declare only active intervals as attempts. An inclusive parent contributes to the interval union while its exclusive children carry the bill. Time closed before reopening stays separate. Partial sources remain partial. It measures the sum of item timelines, which can exceed calendar time. The unexplained remainder includes human activity without timed intervals. Time to approval or time after the last agent cannot be assumed idle.
 
@@ -20,7 +20,7 @@ In the timeline, overlapping attempts count once per item. The scope-wide `attem
 - On a failed attempt or change request, `origin` can be `request`, `evaluation`, `tool`, `context`, `model`, `environment` or `unknown`. Attach evidence. These are events rather than unique defects.
 - On review, approval, publication, hold, discard or abstention, an optional `actor` is `human`, `automatic`, `delegated` or `unknown`. Supply `evidence`. Use `human_min` only for a human actor. Omit an unmeasured duration.
 - Work per verified result includes all exclusive attempts within the scope. It requires a complete all-starts observation, known start and attempt totals, no open or approved work, verified published results and complete coverage of the particular resource. Results in other terminal states remain in the effort numerator.
-- The priority is a triage heuristic. Coverage problems, post-release failures and incomplete timing take precedence. Then check large gaps, waits, repeated blockers, missing follow-up, pending approval and failed attempts. A recommendation is a proposed test.
+- The priority is a triage heuristic. Coverage problems, post-release failures and incomplete timing take precedence. Then check large gaps, waits, repeated blockers, missing follow-up, pending approval and failed attempts. A recommendation is a proposed test. While coverage or timing is incomplete, that check stays first. `provisional` then names the next finding in the same order, and the report shows it right below with the groups it holds for and what is missing. It is null when the records are complete or nothing stands out.
 
 ## Paired trials and accounting
 
@@ -38,7 +38,7 @@ Use nonnegative seconds and new input plus output tokens throughout. The experim
 
 ## Sessions
 
-`sessions` reads an explicitly selected local JSONL file or a directory of up to 2,048 directly contained JSONL files. No implicit home directory scan, Git access, transcript output or upload. Prefer a small export for one product. [Codex example](../examples/session.jsonl).
+`sessions` reads an explicitly selected local JSONL file or a directory of up to 2,048 directly contained JSONL files. No implicit home directory scan, Git access, transcript output or upload. To link sessions to branches and merges, use [`collect`](inputs.md#collect) instead. Prefer a small export for one product. [Codex example](../examples/session.jsonl).
 
 Codex needs a session header and cumulative `event_msg/token_count` readings. The final reading per file contributes input minus cached input plus output. Repeated snapshots are counted once. A reset or repeated session ID is rejected. Claude Code uses assistant message input plus cache creation plus output. Cache reads stay separate. Require an explicit `cache_creation_input_tokens` (including a measured zero) and a stable request or message identifier. Missing write counters count as gaps. Missing usage is unknown. The collector reports Codex and Claude separately. Observed time spans are neither active work nor queue time. A session export alone cannot measure task acceptance, actual served effort, independent checks or financial return. Use linked events for those questions.
 

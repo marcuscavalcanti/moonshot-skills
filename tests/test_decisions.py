@@ -77,6 +77,62 @@ class Timeline(unittest.TestCase):
         y = views.build("events", measure(handoffs()), "en", "Flow", "read")
         self.assertNotEqual(x["action"], y["action"])
 
+    def test_finding_survives_open_coverage(self):
+        rows = handoffs()
+        rows.pop(3)
+        self.assertIsNone(measure(rows)["provisional"])
+        for lang, title, missing in (
+            ("en", "Main finding so far", "attempts missing 1, no independent count"),
+            ("pt-BR", "Principal achado até aqui", "tentativas ausentes 1, sem total"),
+        ):
+            m = measure(rows, 3, None)
+            self.assertEqual(
+                (m["priority"], m["provisional"]), ("coverage", "unexplained")
+            )
+            b = views.build("events", m, lang, "Flow", "read")
+            # Coverage keeps the decision. The finding comes first among the details.
+            self.assertEqual(b["action"]["change"] + ".", b["title"])
+            self.assertIn(title, b["details"][0][0])
+            # The headline names the group it holds for.
+            self.assertRegex(b["details"][0][0], r"\((delivered|entregues)\)$")
+            self.assertNotIn(b["action"]["change"], b["details"][0][0])
+            self.assertIn("80 min", b["details"][0][2])
+            self.assertIn("65 min", b["details"][0][2])
+            self.assertIn(missing, b["details"][0][-1])
+
+    def test_source_without_waits_never_reads_as_no_wait(self):
+        rows = [r for r in handoffs() if r["type"] != "wait"]
+        for lang, claim, limit in (
+            ("en", "no recorded agent work", "not that nobody waited"),
+            (
+                "pt-BR",
+                "não tem trabalho de agente registrado",
+                "não que ninguém esperou",
+            ),
+        ):
+            blind = views.build("events", measure(rows, 3, None), lang, "Flow", "read")
+            self.assertIn(claim, blind["details"][0][0])
+            self.assertNotRegex(blind["details"][0][2], "wait|espera")
+            self.assertIn(limit, " ".join(blind["limits"]))
+            seen = views.build("events", measure(handoffs(), 3), lang, "Flow", "read")
+            self.assertNotIn(limit, " ".join(seen["limits"]))
+            # The time table leaves the wait empty instead of printing a zero.
+            for report, value in ((blind, None), (seen, "60")):
+                table = next(c for c in report["chapters"] if "columns" in c)
+                self.assertEqual(table["rows"][1][1], value)
+
+    def test_provisional_quality_and_no_finding(self):
+        rows = handoffs()
+        next(r for r in rows if r["type"] == "verify")["check"] = "bad"
+        m = measure(rows, 3)
+        self.assertEqual((m["priority"], m["provisional"]), ("coverage", "quality"))
+        quiet = [r for r in handoffs() if r["type"] == "opened"]
+        quiet += [dict(quiet[0], id="s", type="abstained")]
+        m = measure(quiet, 1)
+        self.assertEqual((m["priority"], m["provisional"]), ("coverage", None))
+        b = views.build("events", m, "en", "Flow", "read")
+        self.assertNotIn("Main finding", b["details"][0][0])
+
     def test_parallel_time_has_one_owner(self):
         rows = handoffs()
         rows[3]["started_at"] = rows[1]["started_at"]
@@ -109,6 +165,28 @@ class Timeline(unittest.TestCase):
             rows[index].update(change)
             with self.assertRaises(ValueError):
                 measure(rows)
+
+    def test_reviews_without_blockers_are_not_compared(self):
+        def compared(*sets):
+            rows = handoffs()
+            for i, blockers in enumerate(sets):
+                rows.append(
+                    dict(
+                        id=f"r{i}",
+                        item="A",
+                        type="review",
+                        at=f"2026-03-01T10:2{i}:00Z",
+                        decision="changes",
+                        blockers=blockers,
+                        evidence=f"q{i}",
+                    )
+                )
+            c = scope(measure(rows))["timeline"]["blockers"]
+            return c.get("comparisons", 0), c.get("identical", 0)
+
+        self.assertEqual(compared([], []), (0, 0))
+        self.assertEqual(compared([], ["a"]), (1, 0))
+        self.assertEqual(compared(["a"], ["a"]), (1, 1))
 
     def test_churn_is_not_repetition(self):
         rows = handoffs()

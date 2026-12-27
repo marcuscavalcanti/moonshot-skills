@@ -28,12 +28,13 @@ Gere o relatório em português e diga o que ainda falta provar.
 | What you have | First action | Evidence to add next |
 | --- | --- | --- |
 | A repository | Run `repo` to locate candidate practices | Log eligibility and actual use on an original request |
+| Sessions on this machine and branches named after items | Run [`collect`](#start-from-the-sessions-you-already-have), then `events` | Export pull requests if you squash. Add test results and delayed checks |
 | Selected session exports | Run `sessions` on the selected file or folder | Join an opaque request ID to its outcome and version in your own evidence store |
 | Workflow events | Use `events` with independent queue and attempt totals | Add evidenced waits, blocker sets, decision authors and delayed checks |
 | Experiments | Use `study` to compare matched input versions and rechecks | Repeat the baseline and test the same work independently |
 | Multiple teams | Use `trends` on equal periods within a team and task class | Record mix, exposure, paid cost and human time separately |
 
-Start with [seven questions](../skills/agent-flow-metrics/references/first-study.md). Keep local session exports private. The session reader never links activity to a commit or infers a release. [Input examples and limits](../skills/agent-flow-metrics/references/additional-inputs.md).
+Start with [seven questions](../skills/agent-flow-metrics/references/first-study.md). Keep local session exports private. `sessions` never links activity to a commit or infers a release. `collect` links them through Git and reports a merge, which is not proof of a release. [Input examples and limits](../skills/agent-flow-metrics/references/additional-inputs.md).
 
 ## Reproduce the studies
 
@@ -64,6 +65,35 @@ echo "$OUT"
 ```
 
 For a supported HTML export use `python3 scripts/flow.py dashboard snapshot.html --out "$OUT/dashboard"`. The parser reads recognized structures and rejects ambiguous layouts. It never opens the supplied page in a browser. Read the [contracts](../skills/agent-flow-metrics/references/inputs.md) before mapping a new source.
+
+## Start from the sessions you already have
+
+`collect` is experimental. Read its [known limits](../skills/agent-flow-metrics/references/inputs.md#collect) and check the requests that matter before a decision rests on its numbers.
+
+Codex and Claude Code keep session logs on your machine. `collect` joins them to local Git history and writes the event file for you. It makes no network request. If one request uses several branches, `--item` groups them by a pattern in their names.
+
+```sh
+python3 scripts/flow.py collect ~/code/my-project --out ~/agent-flow/first-run
+```
+
+Read the notes it prints and `coverage.json`, then run the `events` command it prints. The report opens with how many turns and merges entered it and why the others did not. Add `--starts`, `--expected` and `--selection` only from your own tracker. If your team squashes pull requests, [export them first](../skills/agent-flow-metrics/references/inputs.md#collect). Otherwise their branches look open. If you record when each version goes live, pass it with `--releases` to see the time from merge to live. If something records why requests stood still, such as a queue log, [pass it with `--waits`](../skills/agent-flow-metrics/references/inputs.md#collect). Leave out branches that are not requests with `--exclude`.
+
+The report then shows time to merge, split into agent work and the time before, between and after agent turns, plus tokens. `metrics.json` adds work by model, effort and class. Unexplained time is not proof of waiting. Test results, causes of waits and checks after delivery still have to come from you.
+
+## Read a report without leaving the conversation
+
+```sh
+python3 scripts/flow.py show ~/agent-flow/first-report
+```
+
+This prints the report as Markdown with text charts. With the plugin installed, ask for it by name.
+
+| Product | Command |
+| --- | --- |
+| Claude Code, terminal or desktop | `/moonshot-skills:flow-report ~/agent-flow/first-report` |
+| Codex, terminal or desktop | `$moonshot-skills:flow-report ~/agent-flow/first-report` |
+
+The portable ZIP contains only the main skill. There, ask `agent-flow-metrics` to show the report here.
 
 ## Interpret the examples
 

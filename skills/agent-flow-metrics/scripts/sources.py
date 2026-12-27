@@ -1,12 +1,10 @@
 """Read project evidence as data only. Expose aggregates, never raw paths or logs."""
 
-import os
-import subprocess
 from collections import Counter
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from statistics import median
 
-from common import check, count, digest, number, tag
+from common import check, count, digest, git, number, tag
 from events import work
 from reach import quorum
 from contrasts import effort_budget
@@ -265,43 +263,14 @@ def inventory(names, extra=None):
     )
 
 
+def metadata(path):
+    """The Git folder behind a repository or a linked worktree."""
+    where = git(path, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    return Path(where.decode().strip())
+
+
 def repository(path, extra=None):
     check((path / ".git").exists(), "Use the repository root or a plain inventory")
-    env = {
-        "PATH": os.defpath,
-        "LC_ALL": "C",
-        "GIT_CONFIG_NOSYSTEM": "1",
-        "GIT_CONFIG_GLOBAL": os.devnull,
-        "GIT_ALLOW_PROTOCOL": "",
-        "GIT_NO_LAZY_FETCH": "1",
-        "GIT_TERMINAL_PROMPT": "0",
-        "GIT_OPTIONAL_LOCKS": "0",
-    }
-
-    def git(*args):
-        p = subprocess.run(
-            [
-                "git",
-                "--no-pager",
-                "--no-replace-objects",
-                "-c",
-                "core.fsmonitor=false",
-                "-c",
-                "core.hooksPath=" + os.devnull,
-                "-C",
-                str(path.resolve()),
-                *args,
-            ],
-            env=env,
-            capture_output=True,
-            timeout=45,
-        )
-        check(
-            p.returncode == 0 and len(p.stdout) <= 32 * 1024**2,
-            "Cannot read a bounded local Git inventory",
-        )
-        return p.stdout
-
-    commit = git("rev-parse", "--verify", "HEAD^{commit}").decode().strip()
-    raw = git("ls-tree", "-rz", "--name-only", commit)
+    commit = git(path, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+    raw = git(path, "ls-tree", "-rz", "--name-only", commit)
     return digest(raw), dict(inventory(raw.decode().split("\0"), extra), commit=commit)

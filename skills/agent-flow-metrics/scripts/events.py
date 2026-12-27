@@ -32,7 +32,8 @@ TYPES = {
     "abstained",
 }
 COSTS = {"paid", "measured", "estimated", "allocated"}
-KINDS = {"run", "recovery", "work"}
+KINDS = {"run", "recovery", "work", "check"}
+HORIZONS = (24, 72, 168)
 ALLOWED = {
     "id",
     "type",
@@ -72,6 +73,7 @@ ALLOWED = {
     "origin",
     "blockers",
     "reason",
+    "live_at",
 }
 
 
@@ -136,6 +138,7 @@ def work(rows):
         "attempts": len(rows),
         "failed": sum(r["status"] == "failed" for r in rows),
         "cancelled": sum(r["status"] == "cancelled" for r in rows),
+        "unfinished": sum(r["status"] == "unfinished" for r in rows),
         "time_s": subtotal(lengths),
         "timed_intervals": len(intervals),
         "active_s": duration_union(intervals),
@@ -168,7 +171,7 @@ def inspect_item(seq, cut, window):
     category = label(first.get("task_class", "unknown"))
     state = "open"
     approval_at = None
-    delivery = None
+    delivery = live = first_delivery = None
     ver = None
     accepted = False
     verified = False
@@ -188,8 +191,13 @@ def inspect_item(seq, cut, window):
         if t:
             check(t >= first["_at"], "Event predates request")
         timeline.annotation(e)
-        if typ in ("attempt", "wait") and e["_start"]:
+        if typ == "wait" and e["_start"]:
             check(e["_start"] >= cycle_start, "Interval crosses a reopening")
+        if typ == "attempt" and e["_start"]:
+            check(
+                not any(a < e["_start"] < b for a, b in inactive),
+                "Attempt begins while closed",
+            )
         if typ in ("held", "abstained", "discarded", "published"):
             closed = t
         if typ == "wait":
@@ -209,23 +217,18 @@ def inspect_item(seq, cut, window):
             continue
         if typ == "attempt":
             check(
-                e["status"] in ("ok", "failed", "cancelled"), "Unknown attempt status"
+                e["status"] in ("ok", "failed", "cancelled")
+                or (e["status"] == "unfinished" and not t),
+                "Unknown attempt status",
             )
             check(
                 not e.get("_start") or e["_start"] >= first["_at"],
                 "Attempt predates request",
             )
+            # Work that began before the item closed can still end after it.
             check(
-                not t
-                or state
-                not in (
-                    "published",
-                    "discarded",
-                    "reverted",
-                    "failed_check",
-                    "held",
-                    "abstained",
-                ),
+                state in ("open", "approved")
+                or (e["_start"] < closed if e["_start"] else not t),
                 "Reopen before more work",
             )
             check(e.get("kind", "work") in KINDS, "Unknown attempt kind")
@@ -272,7 +275,7 @@ def inspect_item(seq, cut, window):
             closed = None
             reopens += 1
             accepted = verified = False
-            delivery = None
+            delivery = live = None
             ver = None
             continue
         if typ in ("verify", "reverted"):
@@ -326,6 +329,9 @@ def inspect_item(seq, cut, window):
         elif typ == "published":
             state = "published"
             delivery = t
+            live = stamp(e["live_at"]) if e.get("live_at") else None
+            check(not live or live >= t, "Live before delivery")
+            first_delivery = first_delivery or t
             ver = e.get("version")
             if ver is not None:
                 tag(ver)
@@ -393,7 +399,9 @@ def inspect_item(seq, cut, window):
     return dict(
         scope=scope,
         state=state,
-        attempts=leaf,
+        # A permission check on another agent is not work on the request.
+        attempts=[e for e in leaf if e.get("kind") != "check"],
+        checks=[e for e in leaf if e.get("kind") == "check"],
         intervals=attempts,
         clock_end=closed or cut,
         inactive=inactive,
@@ -405,6 +413,8 @@ def inspect_item(seq, cut, window):
         gaps=gaps,
         opened=first["_at"],
         delivery=delivery,
+        first_delivery=first_delivery,
+        live=live if live and live <= cut else None,
         approved=approval_at if accepted else None,
         verified=verified,
         actions=actions,
@@ -416,7 +426,67 @@ def inspect_item(seq, cut, window):
     )
 
 
-def scope_summary(items, selection, complete):
+def horizons(items, cut):
+    """Delivered within a fixed time, over every item old enough to have had it."""
+    found = []
+    for hours in HORIZONS:
+        limit = timedelta(hours=hours)
+        old = [i for i in items if cut - i["opened"] >= limit]
+        done = [
+            i
+            for i in old
+            if i["first_delivery"] and i["first_delivery"] - i["opened"] <= limit
+        ]
+        found.append(dict(share(len(done), len(old)), hours=hours))
+    return found
+
+
+def idle(items, cut):
+    """Time since the last recorded turn of each open item. Silence is not abandonment."""
+    waiting = [i for i in items if i["state"] in ("open", "approved")]
+    known = [
+        (cut - max(e["_at"] for e in i["intervals"])).total_seconds()
+        for i in waiting
+        if i["intervals"] and all(e["_at"] for e in i["intervals"])
+    ]
+    return dict(
+        open=len(waiting),
+        known=len(known),
+        over_24h=sum(s >= 24 * 3600 for s in known),
+        over_72h=sum(s >= 72 * 3600 for s in known),
+        median_s=median(known) if known else None,
+    )
+
+
+ENDS = dict(
+    published="delivered",
+    reverted="undone",
+    failed_check="undone",
+    held="stopped",
+    abstained="stopped",
+    discarded="stopped",
+)
+
+
+def spend(items):
+    """Recorded tokens by where each item stands. None when no attempt recorded any."""
+    found = {}
+    for name in ("delivered", "undone", "stopped", "open"):
+        group = [i for i in items if ENDS.get(i["state"], "open") == name]
+        totals = [work(i["attempts"])["tokens"] for i in group]
+        known = [t["known_sum"] for t in totals if t["observed"]]
+        calls = sum(t["total"] for t in totals)
+        found[name] = dict(
+            items=len(group),
+            tokens=sum(known) if known or not calls else None,
+            largest=max(known, default=None),
+            observed=sum(t["observed"] for t in totals),
+            attempts=calls,
+        )
+    return found
+
+
+def scope_summary(items, selection, complete, cut):
     rows = [q for i in items for q in i["attempts"]]
     states = Counter(i["state"] for i in items)
     later = []
@@ -451,6 +521,9 @@ def scope_summary(items, selection, complete):
             )
         ].append(r)
     published = [i for i in items if i["state"] == "published"]
+    shipped = [i for i in published if i["live"]]
+    live = [(i["live"] - i["delivery"]).total_seconds() for i in shipped]
+    checks = [q for i in items for q in i["checks"]]
     post_approval = [
         (i["delivery"] - i["approved"]).total_seconds()
         for i in published
@@ -473,6 +546,19 @@ def scope_summary(items, selection, complete):
         items=n,
         timeline=timeline.summarize(items),
         states=dict(states),
+        delivered_within=horizons(items, cut),
+        idle=idle(items, cut),
+        tokens_by_end=spend(items),
+        live=dict(
+            share(len(live), len(published)),
+            median_s=median(live) if live else None,
+            longest_s=max(live, default=None),
+            total_s=sum(live) if live else None,
+            before_s=sum((i["delivery"] - i["opened"]).total_seconds() for i in shipped)
+            if live
+            else None,
+        ),
+        checks=work(checks),
         completion=share(len(published), n)
         if selection == "all-starts" and complete
         else None,
@@ -540,6 +626,7 @@ def measure(events, cut, selection="unknown", expected=None, window=168, starts=
         inspect_item([r[2] for r in sorted(seq)], cut, window)
         for seq in streams.values()
     ]
+    # Permission checks have their own total and never settle this one.
     recorded = sum(len(i["attempts"]) for i in items)
     if expected is not None:
         expected = count(expected)
@@ -562,9 +649,12 @@ def measure(events, cut, selection="unknown", expected=None, window=168, starts=
         missing_attempts=missing,
         attempt_index_gaps=gaps,
         excluded_after_cut=later,
+        wait_events=sum(len(i["waits"]) for i in items),
         source_reconciled=complete,
         scopes={
-            s: scope_summary([i for i in items if i["scope"] == s], selection, complete)
+            s: scope_summary(
+                [i for i in items if i["scope"] == s], selection, complete, cut
+            )
             for s in ("product", "factory")
             if any(i["scope"] == s for i in items)
         },
@@ -592,5 +682,5 @@ def measure(events, cut, selection="unknown", expected=None, window=168, starts=
                 else None
             )
         v["work_per_verified"] = per
-    result["priority"] = timeline.priority(result)
+    result["priority"], result["provisional"] = timeline.priority(result)
     return result

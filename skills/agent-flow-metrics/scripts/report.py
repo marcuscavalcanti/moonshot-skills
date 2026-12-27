@@ -1,5 +1,6 @@
 """Render the immutable kit shell, with escaped content and no project code."""
 
+from collections import Counter
 import html
 import re
 import subprocess
@@ -102,7 +103,11 @@ def render(b):
             *[labels[x] + " · " + act[x] for x in ("guardrail", "stop", "rollback")],
         ],
     ]
-    for i, (title, sub, *paragraphs) in enumerate(details):
+    # With charts on the page, the finding opens it and the remaining records follow them.
+    lead = 1 if b.get("charts_first") else len(details)
+
+    def disclose(i):
+        title, sub, *paragraphs = details[i]
         key = "trial" if i == len(details) - 1 else "item-" + str(i)
         op = " open" if i == 0 else ""
         emit(
@@ -111,6 +116,9 @@ def render(b):
         for p in paragraphs:
             emit(f'<p class="apoio">{esc(p)}</p>')
         emit("</div></details>")
+
+    for i in range(lead):
+        disclose(i)
     emit("</div></section>")
     for chapter in chapters(b):
         anchor = ' id="study"' if chapter.get("study") else ""
@@ -119,20 +127,47 @@ def render(b):
         emit(
             f'<section class="bloco"{anchor}><div class="bloco-topo"><h2>{esc(title)}</h2><p class="base">{esc(base)}</p></div>'
         )
+        if chapter.get("strip"):
+            parts = chapter["strip"]
+            check(
+                len(parts) <= 5 and abs(sum(p[1] for p in parts) - 100) < 0.01,
+                "Invalid parts",
+            )
+            said = " ".join(f"{name}: {share}." for name, _, share, *_ in parts)
+            emit(
+                f'<div class="cartao solto"><figure class="grafico"><div class="faixa" role="img" aria-label="{esc(said)}">'
+            )
+            for name, v, share, amount, color in parts:
+                check(color in ("azul", "grafite", "claro", "resto"), "Unknown colour")
+                emit(
+                    f'<i class="s-{color}" style="--v:{v:.4f}" data-dica="{esc(name)} · {esc(amount)}"></i>'
+                )
+            emit('</div><ul class="partes">')
+            for name, _, share, amount, color in parts:
+                emit(
+                    f'<li><i class="chave s-{color}"></i><span>{esc(name)}</span><b>{esc(share)}</b><span class="apoio">{esc(amount)}</span></li>'
+                )
+            emit("</ul></figure></div>")
         if chapter.get("bars"):
             rows = chapter["bars"]
-            maxval = max(row[1] for row in rows)
-            check(0 < maxval and len(rows) <= 12, "Invalid bars")
+            scale = chapter.get("scale") or max(row[1] for row in rows)
+            check(0 < scale and len(rows) <= 12, "Invalid bars")
             emit(
                 '<div class="cartao solto"><figure class="grafico"><ul class="barras">'
             )
             for name, v, label in rows:
-                check(0 <= v <= maxval, "Invalid bar")
+                check(0 <= v <= scale, "Invalid bar")
+                # Nothing is drawn for zero. The stylesheet would still show a sliver.
+                bar = (
+                    f'<i class="s-azul" style="--v:{100 * v / scale:.4f}"></i>'
+                    if v
+                    else ""
+                )
                 emit(
-                    f'<li tabindex="0" data-dica="{esc(name)} · {esc(label)}"><span>{esc(name)}</span><span class="barra"><i class="s-azul" style="--v:{100 * v / maxval:.4f}"></i></span><b>{esc(label)}</b></li>'
+                    f'<li tabindex="0" data-dica="{esc(name)} · {esc(label)}"><span>{esc(name)}</span><span class="barra">{bar}</span><b>{esc(label)}</b></li>'
                 )
             emit("</ul></figure></div>")
-        elif chapter.get("rows"):
+        if chapter.get("rows"):
             cols, rows = chapter["columns"], chapter["rows"]
             check(2 <= len(cols) <= 5 and 1 <= len(rows) <= 15, "Table too large")
             emit('<div class="cartao"><table class="tabela"><thead><tr>')
@@ -155,6 +190,13 @@ def render(b):
                 emit(f"<p>{esc(line)}</p>")
             emit("</div>")
         emit("</section>")
+    if lead < len(details):
+        emit(
+            f'<section class="bloco"><h2>{label_text("records")}</h2><div class="cartao">'
+        )
+        for i in range(lead, len(details)):
+            disclose(i)
+        emit("</div></section>")
     emit(f'<section class="bloco" id="limits"><h2>{label_text("boundary")}</h2>')
     if b.get("checks"):
         emit('<div class="cartao"><ul class="lista">')
@@ -195,8 +237,9 @@ def markdown(b):
         lines.extend(["## " + h, *parts])
     for ch in chapters(b):
         lines.extend(["## " + ch["title"], ch["base"]])
-        if ch.get("bars"):
-            lines.extend(f"{name} · {label}" for name, _, label in ch["bars"])
+        drawn = figure(ch, False, 200)
+        if drawn:
+            lines.append("\n".join(["```text", *drawn, "```"]))
         if ch.get("rows"):
             lines.extend(
                 " · ".join(str(v) if v is not None else labels["missing"] for v in row)
@@ -207,6 +250,101 @@ def markdown(b):
     lines.extend(f"**{name}** · {body}" for name, body in b.get("checks", []))
     lines.extend([*b["limits"], b["source"], b["excluded"]])
     return "\n\n".join(lines) + "\n"
+
+
+FILLS = {"azul": "█", "grafite": "▓", "claro": "▒", "resto": "░"}
+PLAIN = {"azul": "#", "grafite": "=", "claro": "-", "resto": "."}
+
+
+def figure(chapter, plain, room=34):
+    """The charts of one section as fixed-width text. Long names are cut to `room`."""
+    fills = PLAIN if plain else FILLS
+    names = {r[0] for k in ("strip", "bars") for r in chapter.get(k) or ()}
+    short = {n: n[:room] for n in names}
+    if len(set(short.values())) < len(names):
+        # Names that begin alike usually differ at the end.
+        short = {
+            n: n if len(n) <= room else n[: room - 10] + ".." + n[-8:] for n in names
+        }
+        # Two names that still look the same stay whole.
+        seen = Counter(short.values())
+        short = {n: s if seen[s] == 1 else n for n, s in short.items()}
+    lines = []
+    if chapter.get("strip"):
+        parts = chapter["strip"]
+        # Largest remainders keep the drawn parts adding up to the whole bar.
+        cells = [int(p[1] * 0.6) for p in parts]
+        order = sorted(range(len(parts)), key=lambda i: cells[i] - parts[i][1] * 0.6)
+        for i in order[: 60 - sum(cells)]:
+            cells[i] += 1
+        lines.append("".join(fills[p[4]] * n for p, n in zip(parts, cells)))
+        lines += [
+            f"{fills[color]} {short[name]:<{min(room, 34)}} {share:>7}  {amount}"
+            for name, _, share, amount, color in parts
+        ]
+    if chapter.get("bars"):
+        rows = chapter["bars"]
+        scale = chapter.get("scale") or max(r[1] for r in rows)
+        if lines:
+            lines.append("")
+        wide = min(room, max(len(r[0]) for r in rows))
+        for name, v, label in rows:
+            width = max(1, round(16 * v / scale)) if v else 0
+            lines.append(f"{short[name]:<{wide}} {fills['azul'] * width:<16} {label}")
+    return lines
+
+
+def terminal(b, page, plain=False, limit=7500):
+    """The report as short Markdown for a chat or a terminal. Same numbers, no rounding."""
+    labels = b["labels"]
+
+    def shown(v):
+        return labels["missing"] if v is None else str(v).replace("|", "/")
+
+    head = [f"# {b['product']} · {b['title']}", f"{b['time']} · {b['situation']}"]
+    head.append(
+        "\n".join(
+            [
+                "| " + " | ".join(str(c[0]) for c in b["cards"]) + " |",
+                "|" + " --- |" * len(b["cards"]),
+                "| " + " | ".join(f"**{shown(c[1])}**" for c in b["cards"]) + " |",
+            ]
+        )
+    )
+    title, *said = b["details"][0]
+    head.append("\n".join([f"**{title}**", *(f"- {x}" for x in said)]))
+    foot = [
+        f"**{labels['next']}** · {b['action']['change']}. {b['action']['hypothesis']}"
+    ]
+    foot.append("\n".join(f"- {x}" for x in b["limits"]))
+    foot.append(f"HTML · {page}")
+    # Only the finding is printed from the records. The reader must know about the rest.
+    body, left = [], len(b["details"]) - 1 + bool(b.get("checks"))
+    room = limit - 80 - len("\n\n".join(head + foot).encode())
+    for ch in chapters(b):
+        part = [f"## {ch['title']}", ch["base"]]
+        drawn = figure(ch, plain)
+        if drawn:
+            part.append("\n".join(["```text", *drawn, "```"]))
+        if ch.get("rows"):
+            rows = [ch["columns"], *ch["rows"]]
+            lines = ["| " + " | ".join(map(shown, r)) + " |" for r in rows]
+            lines.insert(1, "| --- |" + " ---: |" * (len(ch["columns"]) - 1))
+            part.append("\n".join(lines))
+        if ch.get("notes"):
+            part.append("\n".join(f"- {x}" for x in ch["notes"]))
+        text = "\n\n".join(part)
+        # Products cut long output without warning. Leave whole sections out and say so.
+        if len(text.encode()) + 2 > room:
+            left += 1
+            continue
+        room -= len(text.encode()) + 2
+        body.append(text)
+    if left:
+        body.append(f"{labels['left']} · {left}")
+    text = "\n\n".join(head + body + foot) + "\n"
+    # A terminal obeys control characters. None belongs in a report.
+    return "".join(c for c in text if c == "\n" or c.isprintable())
 
 
 def verify(path):

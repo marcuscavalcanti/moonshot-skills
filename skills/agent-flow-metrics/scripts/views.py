@@ -2,6 +2,7 @@
 
 import re
 
+import timeline
 from common import check
 
 WORDS = {
@@ -22,6 +23,11 @@ WORDS = {
     "guardrail": ("Protect", "Preservar"),
     "stop": ("Stop if", "Parar se"),
     "rollback": ("Undo", "Reverter"),
+    "records": ("Other records", "Outros registros"),
+    "left": (
+        "Sections that are only in the HTML report",
+        "Seções que estão só no relatório em HTML",
+    ),
 }
 
 
@@ -662,7 +668,16 @@ def build(mode, d, lang, product, when):
             )
         )
     elif mode == "events":
-        a = d["observed_attempts"]
+        # Metrics saved by 0.5.0 or earlier lack these two fields.
+        waited = any(
+            timeline.recorded(g)
+            for r in d["scopes"].values()
+            for g in r["timeline"]["cohorts"].values()
+        )
+        # They cannot tell that nobody recorded a wait.
+        d = dict(dict(provisional=None, wait_events=waited or None), **d)
+        # Automatic permission checks have their own section.
+        a = sum(i["attempts"]["attempts"] for i in d["scopes"].values())
         head(
             t(
                 "The attempt count matches the source.",

@@ -1,5 +1,7 @@
 """Reconcile time, missingness and follow-up in ordinary event reports."""
 
+import panorama
+import timeline
 from common import check, number
 
 REASONS = {
@@ -10,6 +12,8 @@ REASONS = {
     "capacity": ("Capacity", "Capacidade"),
     "ci": ("Integration checks", "Integração"),
     "queue": ("Queue", "Fila"),
+    "paused": ("Paused on purpose", "Pausa decidida"),
+    "next_step": ("No next step set", "Sem próximo passo definido"),
     "provider": ("Provider", "Fornecedor"),
     "multiple": ("Concurrent waits", "Esperas simultâneas"),
     "unknown": ("Unexplained", "Sem explicação"),
@@ -37,7 +41,8 @@ def partition(g, b, title, omit=None, aliases=None):
     """Remove only a documented subset of one bucket, keeping all requests."""
     t, f = language(b)
     z = g["seconds"]
-    rows = [(k, z[k]) for k in REASONS if z[k]]
+    # Metrics from an earlier version lack the newer reasons.
+    rows = [(k, z[k]) for k in REASONS if z.get(k)]
     rows.sort(key=lambda r: -r[1])
     total = z["elapsed"]
     check(
@@ -45,18 +50,50 @@ def partition(g, b, title, omit=None, aliases=None):
         "Time partition mismatch",
     )
     base = t(
-        f"{g['timed']} of {g['items']} timed requests. Request-minutes, rounded after summation.",
-        f"{g['timed']} de {g['items']} pedidos com horários. Minutos acumulados por pedido, arredondados depois da soma.",
+        f"{g['timed']} of {g['items']} timed requests. Time summed over requests, rounded after summation.",
+        f"{g['timed']} de {g['items']} pedidos com horários. Tempo somado por pedido, arredondado depois da soma.",
     )
     aliases = aliases or {}
+    waits = [
+        r for r in rows if r[0] not in ("active", "unknown", "closed_between_cycles")
+    ]
+    documented = t("Documented wait", "Espera registrada")
+    if len(waits) == 1:
+        documented = aliases.get(waits[0][0], t(*REASONS[waits[0][0]]))
+    chart = panorama.strip(
+        [
+            (aliases.get("active", t(*REASONS["active"])), z["active"], "azul"),
+            (documented, z["wait"], "grafite"),
+            (t(*REASONS["closed_between_cycles"]), z["closed_between_cycles"], "claro"),
+            (aliases.get("unknown", t(*REASONS["unknown"])), z["unknown"], "resto"),
+        ],
+        total,
+        f,
+    )
+    held = g.get("wait_requests", {})
+    if len(waits) == 1 and waits[0][0] in held:
+        for part in chart:
+            if part[0] == documented:
+                part[3] = panorama.held(z["wait"], held[waits[0][0]], t, f)
+    found = dict(title=title, base=base, strip=chart)
+    if len(waits) > 1:
+        found["bars"] = [
+            [
+                aliases.get(k, t(*REASONS[k])),
+                v,
+                panorama.held(v, held[k], t, f) if k in held else panorama.span(v, f),
+            ]
+            for k, v in waits
+        ]
+    if g.get("with_waits"):
+        found["notes"] = [
+            t(
+                f"Waits were recorded for {g['with_waits']} of {g['timed']} timed requests, each with a source. Work at the same moment counts as work. A wait nobody recorded stays unexplained.",
+                f"Há espera registrada em {g['with_waits']} de {g['timed']} pedidos com horários, cada uma com fonte. Trabalho no mesmo instante conta como trabalho. Espera que ninguém anotou continua sem explicação.",
+            )
+        ]
     if not omit:
-        return dict(
-            title=title,
-            base=base,
-            bars=[
-                [aliases.get(k, t(*REASONS[k])), v, f(v / 60) + " min"] for k, v in rows
-            ],
-        )
+        return found
     key = omit["reason"]
     delta = number(omit["seconds"])
     check(
@@ -75,13 +112,13 @@ def partition(g, b, title, omit=None, aliases=None):
             [
                 name,
                 f(v / 60),
-                f(v * 100 / total) + "%",
+                panorama.rate(v, total, f),
                 f(d / 60),
-                f(d * 100 / (total - delta)) + "%",
+                panorama.rate(d, total - delta, f),
             ]
         )
     return dict(
-        title=title,
+        found,
         base=base,
         columns=[
             t("Component", "Parcela"),
@@ -103,7 +140,9 @@ def coverage(group, b, names=None):
         v = a["tokens"]
         rows.append(
             [
-                names.get(key, key),
+                names.get(key, t("Not recorded", "Sem registro"))
+                if key == "unknown"
+                else names.get(key, key),
                 f(a["attempts"]),
                 f(a["failed"]),
                 f(a["cancelled"]),
@@ -161,11 +200,13 @@ def expand(d, b):
             for kind, label in [
                 ("delivered", ("Delivered", "Entregues")),
                 ("open", ("Open", "Abertos")),
-                ("stopped", ("Stopped", "Encerrados")),
+                ("stopped", ("Other outcomes", "Outros desfechos")),
             ]
             if q["cohorts"][kind]["items"]
         ]
         data = []
+        longest = max((g["seconds"]["elapsed"] or 0 for _, g in timed), default=0)
+        hours = longest >= 36000
         for key, en, br in [
             ("active", "Work", "Execução"),
             ("wait", "Wait", "Espera"),
@@ -173,11 +214,14 @@ def expand(d, b):
             ("unknown", "Unexplained", "Sem explicação"),
             ("elapsed", "Total", "Prazo total"),
         ]:
+            # Zero documented wait is not a measurement when nothing records waits.
             data.append(
                 [
                     t(en, br),
                     *[
-                        f(g["seconds"][key] / 60, 2) if g["timed"] else None
+                        f(g["seconds"][key] / (3600 if hours else 60), 2)
+                        if g["timed"] and (key != "wait" or timeline.recorded(g))
+                        else None
                         for _, g in timed
                     ],
                 ]
@@ -188,10 +232,10 @@ def expand(d, b):
                     title=area
                     + t(" · Where did the time go?", " · Como se divide o prazo?"),
                     base=t(
-                        "Request-minutes. Counts show timed requests over total. Open items run to cutoff. Parallel work counts once per request.",
-                        "Minutos por grupo. Cada coluna indica pedidos com horários sobre o total. Abertos contam até o corte. Execuções simultâneas contam uma vez por pedido.",
+                        "Time summed over requests. Counts show timed requests over total. Open items run to cutoff. Parallel work counts once per request.",
+                        "Tempo somado por grupo. Cada coluna indica pedidos com horários sobre o total. Abertos contam até o corte. Execuções simultâneas contam uma vez por pedido.",
                     ),
-                    columns=[t("Minutes", "Minutos")]
+                    columns=[t("Hours", "Horas") if hours else t("Minutes", "Minutos")]
                     + [f"{label} · {g['timed']}/{g['items']}" for label, g in timed],
                     rows=data,
                 )
@@ -248,7 +292,13 @@ def expand(d, b):
             kind = next(k for k, h in q["cohorts"].items() if h is g)
             chapters.append(
                 dict(
-                    partition(g, b, area + " · " + label, omit),
+                    partition(
+                        g,
+                        b,
+                        f"{area} · {label} · "
+                        + t("how is the time split?", "como se divide o prazo?"),
+                        omit,
+                    ),
                     partition_for=[scope, kind],
                 )
             )

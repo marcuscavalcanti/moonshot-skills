@@ -2,18 +2,22 @@
 """Measure local evidence and prepare a decision. Never send data or modify the source."""
 
 import argparse
+import json
 import os
+import shlex
 import subprocess
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import actions
+import collector
 import contrasts
 import sessions
 import timeline
 import reach
 import events
+import panorama
 import read_reports
 import report
 import sources
@@ -79,6 +83,7 @@ def collect(a, cut):
             data = events.measure(
                 json_lines(raw), cut, a.selection, a.expected, a.window, a.starts
             )
+            data["collection"] = panorama.collection(a.source, raw, cut, data["scopes"])
         elif mode == "reviews":
             data = studies.reviews(json_lines(raw))
         elif mode == "daily":
@@ -126,7 +131,74 @@ def deliver(metrics, brief, out, when):
     print(out / "report.html")
 
 
+def gather(a):
+    """Write events, a private key and the coverage of local agent sessions."""
+    cut = datetime.now(timezone.utc).replace(microsecond=0)
+    since = stamp(a.since) if a.since else cut - timedelta(days=30)
+    check(not a.out.exists(), "Choose a new output directory")
+    target = a.out.resolve()
+    folders = [f for _, f, _ in collector.session_folders(a.codex, a.claude)]
+    for source in (a.source, a.codex, a.claude, *folders, sources.metadata(a.source)):
+        check(
+            not target.is_relative_to(source.resolve()),
+            "Write outside the repository and the session folders",
+        )
+    rows, key, coverage = collector.collect(
+        a.source,
+        since,
+        cut,
+        a.codex,
+        a.claude,
+        prs=a.prs,
+        base=a.base,
+        scope=a.scope,
+        item=a.item,
+        live=a.releases,
+        waits=a.waits,
+        exclude=a.exclude,
+    )
+    lines = "".join(json.dumps(r, allow_nan=False) + "\n" for r in rows)
+    check(len(lines) <= 32 * 1024**2, "Too many events for one report. Use --since")
+    # Ties the coverage to these exact events, so a report never quotes another file.
+    coverage["events_sha256"] = digest(lines.encode())
+    a.out.mkdir(parents=True)
+    for name, body in [
+        ("events.jsonl", lines),
+        ("coverage.json", dump(coverage)),
+        ("private-key.json", dump(key)),
+    ]:
+        if body:
+            (a.out / name).write_text(body, encoding="utf-8")
+    print(dump(coverage).strip())
+    check(rows, "No agent work could be linked to a branch. Read coverage.json")
+    print(
+        "\nNote: collect is experimental. Check the deliveries and tokens of the requests"
+        " that matter before deciding. Its known limits are in references/inputs.md."
+    )
+    for warning in collector.warnings(coverage):
+        print("\nNote: " + warning)
+    command = ["python3", __file__, "events", str(a.out / "events.jsonl")]
+    command += ["--at", coverage["cut"]]
+    print("\nNext:\n" + shlex.join([*command, "--out", str(a.out / "report")]))
+
+
+def show(a):
+    """Print a finished report as text. Nothing is recalculated."""
+    folder = a.source.parent if a.source.is_file() else a.source
+    check((folder / "brief.json").is_file(), "Choose a report folder")
+    b = loads(read(folder / "brief.json"))
+    b["labels"].setdefault("left", views.WORDS["left"][0])
+    page = (folder / "report.html").resolve()
+    print(report.terminal(b, page, a.ascii), end="")
+
+
 def run(a):
+    if a.mode == "collect":
+        gather(a)
+        return
+    if a.mode == "show":
+        show(a)
+        return
     if a.mode == "advance":
         item = actions.advance(
             loads(read(a.source)), a.state, a.actor, a.ref, a.reason, a.at
@@ -236,6 +308,41 @@ def main():
             type=Path,
             help="Financial basis for cases, extra patterns for inventory",
         )
+    p = sub.add_parser(
+        "collect", help="Build events from local Codex and Claude sessions and Git"
+    )
+    p.add_argument("source", type=Path, help="Root of the repository to follow")
+    p.add_argument("--out", type=Path, required=True, help="New directory")
+    p.add_argument("--since", help="Window start with UTC offset. Default 30 days")
+    p.add_argument("--base", help="Branch that receives deliveries")
+    p.add_argument(
+        "--item",
+        help="Regular expression that finds the item in a branch name, such as '[A-Z]+-\\d+'",
+    )
+    p.add_argument(
+        "--releases",
+        type=Path,
+        help="JSONL with the base commit and time of each release",
+    )
+    p.add_argument(
+        "--exclude",
+        help="Regular expression for branches that are not requests, such as release bundles",
+    )
+    p.add_argument(
+        "--waits",
+        type=Path,
+        help="JSONL with the item, start, end, reason and evidence of each wait",
+    )
+    p.add_argument("--prs", type=Path, help="Saved `gh pr list` JSON export")
+    p.add_argument("--scope", choices=["product", "factory"], default="product")
+    for tool, variable in (("codex", "CODEX_HOME"), ("claude", "CLAUDE_CONFIG_DIR")):
+        home = os.environ.get(variable) or Path.home() / ("." + tool)
+        p.add_argument("--" + tool, type=Path, default=Path(home), help="Data folder")
+    p = sub.add_parser("show", help="Print a finished report here, without the HTML")
+    p.add_argument("source", type=Path, help="Report folder")
+    p.add_argument(
+        "--ascii", action="store_true", help="Draw bars with plain characters"
+    )
     p = sub.add_parser("translate", help="Render a localized copy of an existing brief")
     p.add_argument("source", type=Path)
     p.add_argument("--copy", type=Path, required=True)
@@ -259,9 +366,13 @@ def main():
         RecursionError,
         OverflowError,
         UnicodeError,
-        subprocess.TimeoutExpired,
     ):
         parser.error("Inconsistent or unsupported input. Check references/inputs.md")
+    except subprocess.TimeoutExpired as error:
+        parser.error(
+            f"{error.cmd[0]} did not answer in {error.timeout:g} seconds. Nothing was"
+            " written. Try again when the machine is less busy"
+        )
     except (ValueError, OSError) as error:
         parser.error(str(error))
 
