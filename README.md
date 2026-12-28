@@ -4,6 +4,13 @@
 [![Release](https://img.shields.io/github/v/release/marcuscavalcanti/moonshot-skills)](https://github.com/marcuscavalcanti/moonshot-skills/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-154bb0)](LICENSE)
 
+> [!WARNING]
+> **This project is archived and experimental.** It gets no updates, fixes or support.
+>
+> In December 2026, two later versions that were never released were compared blind with an agent that had the same data and no plugin. Neither did better. In the second comparison, the answers written with the plugin had more errors that would change a decision (16 against 9). A later version of the experimental `collect` command also made more mistakes than an agent that read the raw records alone. These were small tests, three runs on each side. Version 0.6.0 itself was not part of them.
+>
+> Ask your agent the questions directly, give it your project's own records and check every number before you act on it.
+
 **Did a change in your agent workflow help the team deliver better work?**
 
 Agent Flow Metrics is a portable skill for Codex and Claude from [Moonshot Factory](#design-and-privacy). It reads local evidence, checks what the numbers can support and produces a decision brief with a reversible experiment. Ask in your language. Keep the evidence on your machine.

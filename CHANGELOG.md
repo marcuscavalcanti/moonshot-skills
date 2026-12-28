@@ -2,6 +2,10 @@
 
 Changes follow [Semantic Versioning](https://semver.org/). Machine-readable contracts carry their own schema identifiers.
 
+## Archived — 2026-12-28
+
+The project is read-only. Version 0.6.0 is the last release. Later versions were tested against an agent without the plugin, did not do better and were not released. See the notice in the [README](README.md).
+
 ## [0.6.0] — 2026-12-27
 
 - `collect` is new and **experimental**. Reports built from it say so, and its [known limits](skills/agent-flow-metrics/references/inputs.md#collect) are listed. The rest of the release does not depend on it.
